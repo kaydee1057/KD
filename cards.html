@@ -1,0 +1,3955 @@
+<!DOCTYPE html>
+
+<html lang="en" class="dark">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Chain-IQ – Cards</title>
+
+    <!-- Google Fonts: Inter -->
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js for the portfolio chart -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
+
+    <!-- FontAwesome for icons -->
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- Stripe JS for payment modals, if needed -->
+
+    <script src="https://js.stripe.com/v3/"></script>
+
+
+
+    <style>
+
+        /* Binance-inspired Dark Theme Palette */
+
+        :root {
+
+            /* Base colors */
+
+            --background: #161A1E;
+
+            --muted: #1C2127;
+
+            --border-color: #2F343A;
+
+            --text-primary: #EAECEF;
+
+            --text-secondary: #ADB9C7;
+
+            --accent-yellow: #F0B90B;
+
+            --accent-green: #0ECB81;
+
+            --accent-red: #F6465D;
+
+            --card-shadow: rgba(0,0,0,.6);
+
+
+
+            /* Button gradients */
+
+            --button-gradient-start: #FCD535;
+
+            --button-gradient-end: #F0B90B;
+
+            --primary-button-text: #181A20;
+
+
+
+            /* Card specific colors */
+
+            --chip-gold: #FFD700;
+
+            --chip-light: #FFEA92;
+
+            --chip-dark: #B8860B;
+
+        }
+
+
+
+        body {
+
+            font-family: 'Inter', sans-serif;
+
+            background: var(--background);
+
+            color: var(--text-primary);
+
+            margin: 0;
+
+            min-height: 100vh;
+
+            display: flex;
+
+            flex-direction: column;
+
+        }
+
+
+
+        .dashboard-card {
+
+            background: var(--muted);
+
+            border: 1px solid var(--border-color);
+
+            border-radius: .75rem;
+
+            box-shadow: 0 10px 20px var(--card-shadow);
+
+        }
+
+
+
+        .status-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            padding: .25rem .625rem;
+
+            border-radius: 9999px;
+
+            font-size: .75rem;
+
+            font-weight: 600;
+
+            text-transform: capitalize;
+
+        }
+
+        .status-badge.active { background: rgba(14,203,129,.2); color: var(--accent-green); }
+
+        .status-badge.pending { background: rgba(255,193,7,.2); color: #FFC107; }
+
+        .status-badge.inactive { background: rgba(246,70,93,.2); color: var(--accent-red); }
+
+        .status-badge.shipped { background: rgba(99,102,241,.2); color: #6366f1; }
+
+        .status-badge.blocked { background: rgba(100,116,139,.2); color: #64748b; }
+
+        .status-badge.virtual { background: rgba(234,236,239,.1); color: #EAECEF; }
+
+        .status-badge.frozen { background: rgba(255, 193, 7, 0.2); color: #FFC107; }
+
+
+
+        .modal-overlay {
+
+            position: fixed;
+
+            top: 0;
+
+            left: 0;
+
+            width: 100%;
+
+            height: 100%;
+
+            background: rgba(0,0,0,.8);
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            opacity: 0;
+
+            visibility: hidden;
+
+            transition: .3s;
+
+            z-index: 1000;
+
+        }
+
+        .modal-overlay.open {
+
+            opacity: 1;
+
+            visibility: visible;
+
+        }
+
+        .modal-content {
+
+            background: var(--muted);
+
+            border: 1px solid var(--border-color);
+
+            border-radius: .75rem;
+
+            padding: 1.5rem;
+
+            max-width: 90%;
+
+            max-height: 90vh;
+
+            overflow-y: auto;
+
+            transform: translateY(20px);
+
+            transition: .3s;
+
+            position: relative;
+
+        }
+
+        .modal-overlay.open .modal-content {
+
+            transform: translateY(0);
+
+        }
+
+        .close-button {
+
+            position: absolute;
+
+            top: 1rem;
+
+            right: 1rem;
+
+            background: none;
+
+            border: none;
+
+            color: var(--text-secondary);
+
+            font-size: 1.5rem;
+
+            cursor: pointer;
+
+        }
+
+
+
+        .progress-step {
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: center;
+
+            text-align: center;
+
+            flex: 1;
+
+        }
+
+        .progress-circle {
+
+            width: 3rem;
+
+            height: 3rem;
+
+            border-radius: 50%;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border: 2px solid var(--border-color);
+
+            transition: .3s;
+
+        }
+
+        .progress-circle.active {
+
+            border-color: var(--accent-yellow);
+
+            background: rgba(240,185,11,.2);
+
+        }
+
+        .progress-line {
+
+            flex: 1;
+
+            height: 2px;
+
+            background: var(--border-color);
+
+            margin: 0 .5rem;
+
+            transition: .3s;
+
+        }
+
+
+
+        .card-type-option {
+
+            padding: 1rem;
+
+            border: 2px solid var(--border-color);
+
+            border-radius: .5rem;
+
+            cursor: pointer;
+
+            transition: .2s;
+
+        }
+
+        .card-type-option.selected {
+
+            border-color: var(--accent-yellow);
+
+            background: rgba(240,185,11,.1);
+
+        }
+
+        /* Custom file input styling */
+
+        input[type="file"] {
+
+            border: 1px solid var(--border-color);
+
+            border-radius: .5rem;
+
+            background: var(--background);
+
+            color: var(--text-secondary);
+
+            padding: 1rem;
+
+        }
+
+        input[type="file"]::file-selector-button {
+
+            background: var(--border-color);
+
+            border: none;
+
+            padding: .5rem 1rem;
+
+            border-radius: .375rem;
+
+            margin-right: 1rem;
+
+            color: var(--text-primary);
+
+            cursor: pointer;
+
+            transition: .2s;
+
+        }
+
+        input[type="file"]::file-selector-button:hover {
+
+            background: var(--accent-yellow);
+
+            color: var(--primary-button-text);
+
+        }
+
+
+
+        .admin-gear-btn {
+
+            position: fixed;
+
+            bottom: 20px;
+
+            right: 20px;
+
+            width: 50px;
+
+            height: 50px;
+
+            border-radius: 50%;
+
+            background: var(--accent-yellow);
+
+            color: #000;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-size: 1.5rem;
+
+            cursor: pointer;
+
+            z-index: 1000;
+
+            box-shadow: 0 4px 12px rgba(240,185,11,.4);
+
+            transition: transform 0.2s ease-in-out;
+
+        }
+
+        .admin-gear-btn:hover {
+
+            transform: scale(1.1);
+
+        }
+
+
+
+        .admin-panel-float {
+
+            position: fixed;
+
+            bottom: 80px;
+
+            right: 20px;
+
+            width: 320px;
+
+            max-height: 70vh;
+
+            overflow-y: auto;
+
+            background: var(--muted);
+
+            border: 1px solid var(--border-color);
+
+            border-radius: .75rem;
+
+            padding: 1rem;
+
+            display: none;
+
+            z-index: 1001;
+
+            box-shadow: 0 8px 16px rgba(0,0,0,.5);
+
+        }
+
+        .admin-panel-float.show {
+
+            display: block;
+
+        }
+
+        .admin-panel-float input, .admin-panel-float select {
+
+            width: 100%;
+
+            margin-bottom: .75rem;
+
+            padding: .75rem;
+
+            background: var(--background);
+
+            border: 1px solid var(--border-color);
+
+            border-radius: .5rem;
+
+            color: var(--text-primary);
+
+        }
+
+        .btn-small {
+
+            width: 100%;
+
+            padding: .625rem;
+
+            border-radius: .5rem;
+
+            margin-top: .25rem;
+
+            font-size: .875rem;
+
+            font-weight: 600;
+
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+        }
+
+
+
+        /* Improved Button Styles */
+
+        .btn-primary {
+
+            background-image: linear-gradient(to bottom right, var(--button-gradient-start), var(--button-gradient-end));
+
+            color: var(--primary-button-text);
+
+            border: none;
+
+            cursor: pointer;
+
+            box-shadow: 0 4px 12px rgba(240,185,11,.3);
+
+        }
+
+        .btn-primary:hover {
+
+            transform: translateY(-2px);
+
+            box-shadow: 0 6px 16px rgba(240,185,11,.4);
+
+        }
+
+        .btn-secondary {
+
+            background-color: var(--muted);
+
+            border: 1px solid var(--border-color);
+
+            color: var(--text-primary);
+
+            font-weight: 500;
+
+            cursor: pointer;
+
+        }
+
+        .btn-secondary:hover {
+
+            background-color: rgba(252,213,53,0.1);
+
+            border-color: var(--accent-yellow);
+
+            color: var(--accent-yellow);
+
+        }
+
+        
+
+        /* New custom toggle switch for admin panel */
+
+        .toggle-container {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 1rem;
+
+            margin-bottom: 0.75rem;
+
+        }
+
+        .toggle-switch {
+
+            position: relative;
+
+            display: inline-block;
+
+            width: 44px;
+
+            height: 24px;
+
+        }
+
+        .toggle-switch input {
+
+            opacity: 0;
+
+            width: 0;
+
+            height: 0;
+
+        }
+
+        .slider {
+
+            position: absolute;
+
+            cursor: pointer;
+
+            top: 0;
+
+            left: 0;
+
+            right: 0;
+
+            bottom: 0;
+
+            background-color: var(--border-color);
+
+            transition: .4s;
+
+            border-radius: 24px;
+
+        }
+
+        .slider:before {
+
+            position: absolute;
+
+            content: "";
+
+            height: 18px;
+
+            width: 18px;
+
+            left: 3px;
+
+            bottom: 3px;
+
+            background-color: white;
+
+            transition: .4s;
+
+            border-radius: 50%;
+
+        }
+
+        input:checked + .slider {
+
+            background-color: var(--accent-yellow);
+
+        }
+
+        input:checked + .slider:before {
+
+            transform: translateX(20px);
+
+        }
+
+
+
+        /* Card stack styles */
+
+        .card-stack {
+
+            position: relative;
+
+            width: 100%;
+
+            min-height: 220px;
+
+            perspective: 1000px;
+
+            max-width: 450px;
+
+            margin: 0 auto;
+
+        }
+
+        .virtual-card-container {
+
+            position: absolute;
+
+            width: 100%;
+
+            aspect-ratio: 16 / 10;
+
+            inset: 0;
+
+            transform-style: preserve-3d;
+
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55), box-shadow 0.3s ease;
+
+            cursor: pointer;
+
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+
+            border-radius: 1rem;
+
+        }
+
+        .virtual-card-container.is-active {
+
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 15px var(--accent-yellow);
+
+        }
+
+        .virtual-card-front, .virtual-card-back {
+
+            position: absolute;
+
+            width: 100%;
+
+            height: 100%;
+
+            inset: 0;
+
+            backface-visibility: hidden;
+
+            border-radius: 1rem;
+
+            padding: 1rem;
+
+            display: flex;
+
+            flex-direction: column;
+
+            justify-content: space-between;
+
+        }
+
+        .virtual-card-front {
+
+            transform: rotateY(0deg);
+
+        }
+
+        .virtual-card-back {
+
+            transform: rotateY(180deg);
+
+        }
+
+        .virtual-card-new {
+
+            color: white;
+
+        }
+
+        
+
+        @media (min-width: 768px) {
+
+             .card-stack {
+
+                min-height: 330px;
+
+            }
+
+            .virtual-card-container {
+
+                padding: 2rem;
+
+            }
+
+        }
+
+        /* Custom card styles for different tiers */
+
+        .card-platinum { background: linear-gradient(135deg, #000000, #252525); }
+
+        .card-gold    { background: linear-gradient(135deg, #FFC107, #FFD700); color: #181A20; }
+
+        .card-premium { background: linear-gradient(135deg, #1A539B, #0D2C4D); }
+
+        
+
+        .virtual-card-pattern {
+
+            position: absolute;
+
+            inset: 0;
+
+            opacity: 0.15;
+
+            background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0);
+
+            background-size: 20px 20px;
+
+            border-radius: 1rem;
+
+        }
+
+
+
+        /* Custom Alert/Message Modal */
+
+        #alert-modal {
+
+            background-color: var(--muted);
+
+            border: 1px solid var(--border-color);
+
+            color: var(--text-primary);
+
+            padding: 2rem;
+
+            border-radius: .75rem;
+
+            box-shadow: 0 10px 20px rgba(0,0,0,.6);
+
+            max-width: 400px;
+
+            text-align: center;
+
+        }
+
+        #alert-modal h4 {
+
+            font-size: 1.25rem;
+
+            font-weight: 600;
+
+            margin-bottom: 1rem;
+
+        }
+
+        #alert-modal p {
+
+            font-size: 1rem;
+
+            color: var(--text-secondary);
+
+            margin-bottom: 1.5rem;
+
+        }
+
+
+
+        /* For the back of the card */
+
+        .mag-stripe {
+
+            height: 3rem;
+
+            background: #25282e;
+
+            width: 100%;
+
+            margin-top: 1rem;
+
+        }
+
+        .signature-strip {
+
+            height: 2rem;
+
+            background: #eaecef;
+
+            width: 70%;
+
+            margin-left: auto;
+
+            margin-right: auto;
+
+            border-radius: .25rem;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: flex-end;
+
+            padding-right: .5rem;
+
+            color: #181a20;
+
+            font-family: monospace;
+
+            font-size: 1rem;
+
+            font-weight: 600;
+
+        }
+
+        
+
+        /* Custom scrollbar styles */
+
+        ::-webkit-scrollbar {
+
+            width: 6px;
+
+        }
+
+        ::-webkit-scrollbar-track {
+
+            background: var(--background);
+
+            border-radius: 10px;
+
+        }
+
+        ::-webkit-scrollbar-thumb {
+
+            background: var(--border-color);
+
+            border-radius: 10px;
+
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+
+            background: var(--text-secondary);
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<main class="p-6 md:p-8 space-y-6 md:space-y-8">
+
+    <!-- Stats Section -->
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+        <div class="dashboard-card p-4"><div class="text-sm text-text-secondary">Total Cards</div><div class="text-2xl font-bold" id="total-cards">0</div></div>
+
+        <div class="dashboard-card p-4"><div class="text-sm text-text-secondary">Active</div><div class="text-2xl font-bold text-green-400" id="active-cards">0</div></div>
+
+        <div class="dashboard-card p-4"><div class="text-sm text-text-secondary">Pending</div><div class="text-2xl font-bold text-yellow-400" id="pending-cards">0</div></div>
+
+        <div class="dashboard-card p-4"><div class="text-sm text-text-secondary">Inactive</div><div class="text-2xl font-bold text-red-400" id="inactive-cards">0</div></div>
+
+    </div>
+
+
+
+    <!-- Main Content: Cards & Controls -->
+
+    <div class="flex flex-col md:flex-row gap-6 md:gap-8">
+
+        <!-- Card Display Section -->
+
+        <div class="flex-1 dashboard-card p-6">
+
+            <h2 class="text-xl font-semibold mb-4">Your Cards</h2>
+
+            <!-- This div will contain either the stacked view or a single card -->
+
+            <div id="card-display-container"></div>
+
+        </div>
+
+
+
+        <!-- Management Buttons Card -->
+
+        <div class="flex-1 dashboard-card p-6">
+
+            <h2 class="text-xl font-semibold mb-4">Card Management</h2>
+
+            <!-- Pass the current selected card's ID to the functions -->
+
+            <div class="grid grid-cols-2 md:grid-cols-2 gap-3 md:gap-4">
+
+                <button class="btn-secondary h-12 rounded-lg" id="freezeCardBtn">Freeze Card</button>
+
+                <button class="btn-secondary h-12 rounded-lg" id="showDetailsBtn">Show Details</button>
+
+                <button class="btn-secondary h-12 rounded-lg" id="setPinBtn">Set PIN</button>
+
+                <button class="btn-secondary h-12 rounded-lg" id="viewLimitsBtn">View Limits</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Request New Card Button (no longer a card) -->
+
+    <button class="btn-primary w-full h-12 rounded-lg" id="requestNewBtn">Request New Card</button>
+
+
+
+    <!-- All Cards List -->
+
+    <div class="dashboard-card p-6">
+
+        <h2 class="text-xl font-semibold mb-4">All Cards (<span id="all-count">0</span>)</h2>
+
+        <!-- The list now has a fixed height with its own scrollbar and shows small card icons -->
+
+        <div id="all-cards-list" class="space-y-3 max-h-[350px] overflow-y-auto"></div>
+
+    </div>
+
+</main>
+
+
+
+<!-- Card Details Modal (now with copy button and showing CVV) -->
+
+<div id="card-details-modal" class="modal-overlay">
+
+    <div class="modal-content">
+
+        <h2 class="text-lg font-semibold flex items-center gap-2 mb-4"><i class="fas fa-credit-card text-yellow-400"></i>Card Details</h2>
+
+        <button class="close-button" id="cd-close-btn">&times;</button>
+
+        <div class="grid gap-4">
+
+            <!-- This container will hold the flippable card view -->
+
+            <div class="card-container-modal relative w-full h-52 rounded-xl" onclick="this.classList.toggle('flipped')">
+
+                 <!-- Front of the card -->
+
+                <div class="virtual-card-front card-platinum flex flex-col justify-between p-5">
+
+                    <div class="flex justify-between items-center text-white">
+
+                        <span class="text-lg">💳</span>
+
+                        <span class="text-xs font-bold">CHAIN-IQ</span>
+
+                    </div>
+
+                    <div>
+
+                        <div class="text-xl font-mono tracking-widest" id="cd-number-front">**** **** **** ****</div>
+
+                    </div>
+
+                    <div class="flex justify-between text-xs uppercase">
+
+                        <span id="cd-holder-front">JOHN DOE</span>
+
+                        <span id="cd-expires-front">12/28</span>
+
+                    </div>
+
+                </div>
+
+                <!-- Back of the card -->
+
+                <div class="virtual-card-back card-platinum flex flex-col justify-between p-5">
+
+                    <div class="mag-stripe"></div>
+
+                    <div class="text-right text-xs mt-2">
+
+                        <div class="mb-2">For customer service, call 1-800-123-4567</div>
+
+                        <div class="signature-strip relative">
+
+                            <span class="text-xs font-mono" id="cd-cvv">***</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="text-right text-xs uppercase" id="cd-holder-back">JOHN DOE</div>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="flex items-center justify-between mt-2">
+
+                <span class="text-text-secondary text-sm">Card Number: <span id="cd-full-number"></span></span>
+
+                <button class="btn-secondary px-4 py-2 rounded-lg text-sm" onclick="copyToClipboard('cd-full-number')">
+
+                    <i class="fas fa-copy"></i> Copy
+
+                </button>
+
+            </div>
+
+            
+
+            <div class="grid md:grid-cols-2 gap-4 text-sm mt-4">
+
+                <div><label class="text-text-secondary">Tier</label><div id="cd-tier" class="font-medium"></div></div>
+
+                <div><label class="text-text-secondary">Usage</label><div id="cd-usage" class="font-medium"></div></div>
+
+                <div><div><label class="text-text-secondary">Spending Range</label><div id="cd-range" class="font-medium"></div></div></div>
+
+                <div><label class="text-text-secondary">Status</label><div id="cd-status" class="status-badge"></div></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- Freeze Card Confirmation Modal -->
+
+<div id="freeze-card-modal" class="modal-overlay">
+
+    <div class="modal-content text-center w-full max-w-sm">
+
+        <h2 class="text-lg font-semibold mb-4">Freeze Card?</h2>
+
+        <p class="text-text-secondary mb-6">
+
+            Are you sure you want to freeze card ending in <b id="freeze-card-number"></b>?
+
+            All transactions will be blocked until it is unfrozen.
+
+        </p>
+
+        <div class="flex justify-center gap-4">
+
+            <button class="btn-secondary w-full py-2" onclick="closeModal('freeze-card-modal')">Cancel</button>
+
+            <button class="btn-primary w-full py-2" id="confirm-freeze-btn">Freeze</button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- Set PIN Modal -->
+
+<div id="set-pin-modal" class="modal-overlay">
+
+    <div class="modal-content w-full max-w-sm">
+
+        <h2 class="text-lg font-semibold mb-4">Set New PIN</h2>
+
+        <button class="close-button">&times;</button>
+
+        <p class="text-text-secondary text-sm mb-4">Enter new PIN for card ending in <b id="pin-card-number"></b></p>
+
+        <input type="password" id="new-pin-input" class="w-full p-3 mb-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]" placeholder="Enter new 4-digit PIN" maxlength="4" pattern="[0-9]*" inputmode="numeric">
+
+        <input type="password" id="confirm-pin-input" class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]" placeholder="Confirm new 4-digit PIN" maxlength="4" pattern="[0-9]*" inputmode="numeric">
+
+        <div class="flex justify-center gap-4 mt-6">
+
+            <button class="btn-secondary w-full py-2" onclick="closeModal('set-pin-modal')">Cancel</button>
+
+            <button class="btn-primary w-full py-2" id="confirm-pin-btn">Change</button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- View Limits Modal -->
+
+<div id="view-limits-modal" class="modal-overlay">
+
+    <div class="modal-content w-full max-w-sm">
+
+        <h2 class="text-lg font-semibold mb-4">Spending Limits</h2>
+
+        <button class="close-button">&times;</button>
+
+        <p class="text-text-secondary text-sm mb-4">Limits for card ending in <b id="limits-card-number"></b>:</p>
+
+        <div class="dashboard-card p-4 space-y-2">
+
+            <div class="flex justify-between">
+
+                <span>Daily Limit:</span>
+
+                <span id="daily-limit" class="font-medium">$0</span>
+
+            </div>
+
+            <div class="flex justify-between">
+
+                <span>Monthly Limit:</span>
+
+                <span id="monthly-limit" class="font-medium">$0</span>
+
+            </div>
+
+            <div class="flex justify-between">
+
+                <span>Contactless Limit:</span>
+
+                <span id="contactless-limit" class="font-medium">$0</span>
+
+            </div>
+
+        </div>
+
+        <div class="text-center mt-6">
+
+            <button class="btn-secondary w-full py-2" onclick="closeModal('view-limits-modal')">Close</button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- Custom Alert Modal (replaces window.alert) -->
+
+<div id="custom-alert-modal" class="modal-overlay">
+
+    <div class="modal-content w-full max-w-xs text-center" id="alert-modal">
+
+        <h4 id="alert-title"></h4>
+
+        <p id="alert-message"></p>
+
+        <button class="btn-primary w-full py-2" onclick="closeModal('custom-alert-modal')">OK</button>
+
+    </div>
+
+</div>
+
+
+
+<!-- Request New Card Modal -->
+
+<div id="request-new-card-modal" class="modal-overlay">
+
+    <div class="modal-content w-full max-w-2xl">
+
+        <h2 class="text-lg font-semibold mb-4">Request New Card</h2>
+
+        <button class="close-button">&times;</button>
+
+        <div class="mb-4">
+
+            <div class="flex justify-between mb-2 text-sm">Step <span id="current-step-display">1</span> of <span id="total-steps-display">7</span></div>
+
+            <div class="w-full h-2 bg-[var(--border-color)] rounded-full"><div id="progress-bar" class="h-2 bg-[var(--accent-yellow)] rounded-full" style="width:14.28%"></div></div>
+
+        </div>
+
+        <div class="flex items-center justify-between mb-6" id="progress-indicator">
+
+            <div class="progress-step"><div class="progress-circle active" data-step="1">1</div></div><div class="progress-line"></div>
+
+            <div class="progress-step"><div class="progress-circle" data-step="2">2</div></div><div class="progress-line"></div>
+
+            <div class="progress-step"><div class="progress-circle" data-step="3">3</div></div><div class="progress-line"></div>
+
+            <div class="progress-step"><div class="progress-circle" data-step="4">4</div></div><div class="progress-line"></div>
+
+            <div class="progress-step"><div class="progress-circle" data-step="5">5</div></div><div class="progress-line"></div>
+
+            <div class="progress-step"><div class="progress-circle" data-step="6">6</div></div><div class="progress-line"></div>
+
+            <div class="progress-step"><div class="progress-circle" data-step="7">7</div></div>
+
+        </div>
+
+
+
+        <!-- Steps -->
+
+        <div class="form-step" id="step-1">
+
+            <h3 class="text-lg mb-4">Choose Your Card Tier</h3>
+
+            <div class="space-y-4">
+
+                <div class="card-type-option" data-tier="platinum"><b>Platinum</b><br><small>Exclusive benefits and high spending limits.</small></div>
+
+                <div class="card-type-option" data-tier="gold"><b>Gold</b><br><small>Enhanced rewards and priority support.</small></div>
+
+                <div class="card-type-option" data-tier="premium"><b>Premium</b><br><small>Ideal for everyday spending and online purchases.</small></div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="form-step hidden" id="step-2">
+
+            <h3 class="text-lg mb-4">Your Credentials</h3>
+
+            <p class="text-sm text-text-secondary mb-4 p-3 rounded-lg border border-yellow-500 bg-yellow-900 bg-opacity-20 text-yellow-300">
+
+                ⚠️ Only the account owner's details will be accepted during review.
+
+                Applications with credentials for another person will be rejected.
+
+            </p>
+
+            <div class="space-y-4">
+
+                <div class="form-field">
+                    <input type="text" 
+                           id="credential-full-name" 
+                           placeholder="Full Name" 
+                           required
+                           minlength="2"
+                           maxlength="50"
+                           pattern="^[A-Za-z\s]{2,50}$"
+                           class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]"
+                           oninput="validateField(this)">
+                    <div class="error-message">Please enter a valid full name (2-50 characters, letters only)</div>
+                </div>
+
+                <div class="form-field">
+                    <!-- Phone Number Field Component -->
+                    <label for="binance-phone-input" class="block text-sm font-medium text-text-secondary mb-1">
+                        Phone Number
+                    </label>
+                    
+                    <!-- Input container with border and focus styling -->
+                    <div id="phone-input-container" class="flex items-center bg-[var(--background)] rounded-lg border border-[var(--border-color)] focus-within:border-[var(--accent-yellow)] focus-within:shadow-[0_0_0_1px_var(--accent-yellow)] transition-all duration-200">
+                        <!-- Country Dropdown Section -->
+                        <div id="country-dropdown-toggle" class="relative flex-shrink-0 w-28 cursor-pointer z-10">
+                            <!-- Display for selected country -->
+                            <div class="flex items-center px-3 py-3">
+                                <!-- Flag of the selected country -->
+                                <span id="binance-flag" class="w-5 h-5 mr-2 flex items-center justify-center">
+                                    <img src="https://flagcdn.com/us.svg" alt="US" class="max-w-full max-h-full">
+                                </span>
+                                <!-- Country code (e.g., +1) -->
+                                <span id="binance-code" class="text-white text-sm font-medium">+1</span>
+                                <!-- Dropdown arrow icon -->
+                                <svg id="dropdown-arrow" class="w-4 h-4 ml-1 text-gray-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            
+                            <!-- Custom Dropdown Menu -->
+                            <div id="country-dropdown-menu" class="dropdown-menu-hidden absolute top-full mt-2 left-0 w-64 bg-[var(--background)] rounded-lg border border-[var(--border-color)] shadow-lg">
+                                <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                                    <ul class="py-1" id="country-list">
+                                        <!-- Countries will be populated dynamically -->
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Divider line -->
+                        <div class="h-6 w-px bg-[var(--border-color)]"></div>
+                        
+                        <!-- Phone Number Input Field -->
+                        <input
+                            type="tel"
+                            id="binance-phone-input"
+                            placeholder="Enter phone number"
+                            class="flex-grow px-3 py-3 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
+                            maxlength="15"
+                            required
+                            oninput="validatePhoneNumber(this)">
+                    </div>
+                    <div class="error-message">Please enter a valid phone number for the selected country</div>
+                </div>
+                
+                <style>
+                    .dropdown-menu-hidden {
+                        display: none;
+                        opacity: 0;
+                        transform: translateY(-10px);
+                        transition: opacity 0.2s, transform 0.2s;
+                    }
+                    
+                    .dropdown-menu-visible {
+                        display: block;
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+
+                    /* Custom scrollbar for the country list */
+                    .custom-scrollbar {
+                        scrollbar-width: thin;
+                        scrollbar-color: var(--border-color) var(--background);
+                    }
+                    
+                    .custom-scrollbar::-webkit-scrollbar {
+                        width: 6px;
+                    }
+                    
+                    .custom-scrollbar::-webkit-scrollbar-track {
+                        background: var(--background);
+                        border-radius: 3px;
+                    }
+                    
+                    .custom-scrollbar::-webkit-scrollbar-thumb {
+                        background: var(--border-color);
+                        border-radius: 3px;
+                        border: 2px solid var(--background);
+                    }
+                    
+                    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+                        background: var(--accent-yellow);
+                    }
+                    
+                    /* Prevent body scroll when dropdown is open */
+                    body.dropdown-open {
+                        overflow: hidden;
+                    }
+                </style>
+                
+                <script>
+                    // Country data with phone number lengths
+                    const countryData = {
+                        'AF': { name: 'Afghanistan', code: '+93', length: 9 },
+                        'AL': { name: 'Albania', code: '+355', length: 9 },
+                        'DZ': { name: 'Algeria', code: '+213', length: 9 },
+                        'AD': { name: 'Andorra', code: '+376', length: 9 },
+                        'AO': { name: 'Angola', code: '+244', length: 9 },
+                        'AR': { name: 'Argentina', code: '+54', length: 10 },
+                        'AM': { name: 'Armenia', code: '+374', length: 8 },
+                        'AU': { name: 'Australia', code: '+61', length: 9 },
+                        'AT': { name: 'Austria', code: '+43', length: 10 },
+                        'AZ': { name: 'Azerbaijan', code: '+994', length: 9 },
+                        'BH': { name: 'Bahrain', code: '+973', length: 8 },
+                        'BD': { name: 'Bangladesh', code: '+880', length: 10 },
+                        'BY': { name: 'Belarus', code: '+375', length: 9 },
+                        'BE': { name: 'Belgium', code: '+32', length: 9 },
+                        'BZ': { name: 'Belize', code: '+501', length: 7 },
+                        'BJ': { name: 'Benin', code: '+229', length: 8 },
+                        'BT': { name: 'Bhutan', code: '+975', length: 8 },
+                        'BO': { name: 'Bolivia', code: '+591', length: 8 },
+                        'BA': { name: 'Bosnia and Herzegovina', code: '+387', length: 8 },
+                        'BW': { name: 'Botswana', code: '+267', length: 8 },
+                        'BR': { name: 'Brazil', code: '+55', length: 11 },
+                        'BN': { name: 'Brunei', code: '+673', length: 7 },
+                        'BG': { name: 'Bulgaria', code: '+359', length: 9 },
+                        'BF': { name: 'Burkina Faso', code: '+226', length: 8 },
+                        'BI': { name: 'Burundi', code: '+257', length: 8 },
+                        'KH': { name: 'Cambodia', code: '+855', length: 9 },
+                        'CM': { name: 'Cameroon', code: '+237', length: 9 },
+                        'CA': { name: 'Canada', code: '+1', length: 10 },
+                        'CV': { name: 'Cape Verde', code: '+238', length: 7 },
+                        'CF': { name: 'Central African Republic', code: '+236', length: 8 },
+                        'TD': { name: 'Chad', code: '+235', length: 8 },
+                        'CL': { name: 'Chile', code: '+56', length: 9 },
+                        'CN': { name: 'China', code: '+86', length: 11 },
+                        'CO': { name: 'Colombia', code: '+57', length: 10 },
+                        'KM': { name: 'Comoros', code: '+269', length: 7 },
+                        'CG': { name: 'Congo', code: '+242', length: 9 },
+                        'CD': { name: 'Congo, Democratic Republic', code: '+243', length: 9 },
+                        'CR': { name: 'Costa Rica', code: '+506', length: 8 },
+                        'HR': { name: 'Croatia', code: '+385', length: 9 },
+                        'CU': { name: 'Cuba', code: '+53', length: 8 },
+                        'CY': { name: 'Cyprus', code: '+357', length: 8 },
+                        'CZ': { name: 'Czech Republic', code: '+420', length: 9 },
+                        'DK': { name: 'Denmark', code: '+45', length: 8 },
+                        'DJ': { name: 'Djibouti', code: '+253', length: 8 },
+                        'DO': { name: 'Dominican Republic', code: '+1', length: 10 },
+                        'EC': { name: 'Ecuador', code: '+593', length: 9 },
+                        'EG': { name: 'Egypt', code: '+20', length: 10 },
+                        'SV': { name: 'El Salvador', code: '+503', length: 8 },
+                        'GQ': { name: 'Equatorial Guinea', code: '+240', length: 9 },
+                        'ER': { name: 'Eritrea', code: '+291', length: 7 },
+                        'EE': { name: 'Estonia', code: '+372', length: 8 },
+                        'ET': { name: 'Ethiopia', code: '+251', length: 9 },
+                        'FJ': { name: 'Fiji', code: '+679', length: 7 },
+                        'FI': { name: 'Finland', code: '+358', length: 9 },
+                        'FR': { name: 'France', code: '+33', length: 9 },
+                        'GA': { name: 'Gabon', code: '+241', length: 8 },
+                        'GM': { name: 'Gambia', code: '+220', length: 7 },
+                        'GE': { name: 'Georgia', code: '+995', length: 9 },
+                        'DE': { name: 'Germany', code: '+49', length: 11 },
+                        'GH': { name: 'Ghana', code: '+233', length: 9 },
+                        'GR': { name: 'Greece', code: '+30', length: 10 },
+                        'GT': { name: 'Guatemala', code: '+502', length: 8 },
+                        'GN': { name: 'Guinea', code: '+224', length: 9 },
+                        'GW': { name: 'Guinea-Bissau', code: '+245', length: 7 },
+                        'GY': { name: 'Guyana', code: '+592', length: 7 },
+                        'HT': { name: 'Haiti', code: '+509', length: 8 },
+                        'HN': { name: 'Honduras', code: '+504', length: 8 },
+                        'HK': { name: 'Hong Kong', code: '+852', length: 8 },
+                        'HU': { name: 'Hungary', code: '+36', length: 9 },
+                        'IS': { name: 'Iceland', code: '+354', length: 7 },
+                        'IN': { name: 'India', code: '+91', length: 10 },
+                        'ID': { name: 'Indonesia', code: '+62', length: 10 },
+                        'IR': { name: 'Iran', code: '+98', length: 10 },
+                        'IQ': { name: 'Iraq', code: '+964', length: 10 },
+                        'IE': { name: 'Ireland', code: '+353', length: 9 },
+                        'IL': { name: 'Israel', code: '+972', length: 9 },
+                        'IT': { name: 'Italy', code: '+39', length: 10 },
+                        'CI': { name: 'Ivory Coast', code: '+225', length: 8 },
+                        'JM': { name: 'Jamaica', code: '+1', length: 10 },
+                        'JP': { name: 'Japan', code: '+81', length: 10 },
+                        'JO': { name: 'Jordan', code: '+962', length: 9 },
+                        'KZ': { name: 'Kazakhstan', code: '+7', length: 10 },
+                        'KE': { name: 'Kenya', code: '+254', length: 9 },
+                        'KI': { name: 'Kiribati', code: '+686', length: 5 },
+                        'KP': { name: 'Korea, North', code: '+850', length: 10 },
+                        'KR': { name: 'Korea, South', code: '+82', length: 10 },
+                        'KW': { name: 'Kuwait', code: '+965', length: 8 },
+                        'KG': { name: 'Kyrgyzstan', code: '+996', length: 9 },
+                        'LA': { name: 'Laos', code: '+856', length: 10 },
+                        'LV': { name: 'Latvia', code: '+371', length: 8 },
+                        'LB': { name: 'Lebanon', code: '+961', length: 8 },
+                        'LS': { name: 'Lesotho', code: '+266', length: 8 },
+                        'LR': { name: 'Liberia', code: '+231', length: 8 },
+                        'LY': { name: 'Libya', code: '+218', length: 9 },
+                        'LI': { name: 'Liechtenstein', code: '+423', length: 7 },
+                        'LT': { name: 'Lithuania', code: '+370', length: 8 },
+                        'LU': { name: 'Luxembourg', code: '+352', length: 9 },
+                        'MO': { name: 'Macao', code: '+853', length: 8 },
+                        'MK': { name: 'Macedonia', code: '+389', length: 8 },
+                        'MG': { name: 'Madagascar', code: '+261', length: 9 },
+                        'MW': { name: 'Malawi', code: '+265', length: 9 },
+                        'MY': { name: 'Malaysia', code: '+60', length: 9 },
+                        'MV': { name: 'Maldives', code: '+960', length: 7 },
+                        'ML': { name: 'Mali', code: '+223', length: 8 },
+                        'MT': { name: 'Malta', code: '+356', length: 8 },
+                        'MH': { name: 'Marshall Islands', code: '+692', length: 7 },
+                        'MR': { name: 'Mauritania', code: '+222', length: 8 },
+                        'MU': { name: 'Mauritius', code: '+230', length: 8 },
+                        'MX': { name: 'Mexico', code: '+52', length: 10 },
+                        'FM': { name: 'Micronesia', code: '+691', length: 7 },
+                        'MD': { name: 'Moldova', code: '+373', length: 8 },
+                        'MC': { name: 'Monaco', code: '+377', length: 8 },
+                        'MN': { name: 'Mongolia', code: '+976', length: 8 },
+                        'ME': { name: 'Montenegro', code: '+382', length: 8 },
+                        'MA': { name: 'Morocco', code: '+212', length: 9 },
+                        'MZ': { name: 'Mozambique', code: '+258', length: 9 },
+                        'MM': { name: 'Myanmar', code: '+95', length: 9 },
+                        'NA': { name: 'Namibia', code: '+264', length: 9 },
+                        'NR': { name: 'Nauru', code: '+674', length: 7 },
+                        'NP': { name: 'Nepal', code: '+977', length: 10 },
+                        'NL': { name: 'Netherlands', code: '+31', length: 9 },
+                        'NZ': { name: 'New Zealand', code: '+64', length: 9 },
+                        'NI': { name: 'Nicaragua', code: '+505', length: 8 },
+                        'NE': { name: 'Niger', code: '+227', length: 8 },
+                        'NG': { name: 'Nigeria', code: '+234', length: 10 },
+                        'NO': { name: 'Norway', code: '+47', length: 8 },
+                        'OM': { name: 'Oman', code: '+968', length: 8 },
+                        'PK': { name: 'Pakistan', code: '+92', length: 10 },
+                        'PW': { name: 'Palau', code: '+680', length: 7 },
+                        'PS': { name: 'Palestine', code: '+970', length: 9 },
+                        'PA': { name: 'Panama', code: '+507', length: 8 },
+                        'PG': { name: 'Papua New Guinea', code: '+675', length: 8 },
+                        'PY': { name: 'Paraguay', code: '+595', length: 9 },
+                        'PE': { name: 'Peru', code: '+51', length: 9 },
+                        'PH': { name: 'Philippines', code: '+63', length: 10 },
+                        'PL': { name: 'Poland', code: '+48', length: 9 },
+                        'PT': { name: 'Portugal', code: '+351', length: 9 },
+                        'QA': { name: 'Qatar', code: '+974', length: 8 },
+                        'RO': { name: 'Romania', code: '+40', length: 9 },
+                        'RU': { name: 'Russia', code: '+7', length: 10 },
+                        'RW': { name: 'Rwanda', code: '+250', length: 9 },
+                        'KN': { name: 'Saint Kitts and Nevis', code: '+1', length: 10 },
+                        'LC': { name: 'Saint Lucia', code: '+1', length: 10 },
+                        'VC': { name: 'Saint Vincent', code: '+1', length: 10 },
+                        'WS': { name: 'Samoa', code: '+685', length: 7 },
+                        'SM': { name: 'San Marino', code: '+378', length: 8 },
+                        'ST': { name: 'Sao Tome and Principe', code: '+239', length: 7 },
+                        'SA': { name: 'Saudi Arabia', code: '+966', length: 9 },
+                        'SN': { name: 'Senegal', code: '+221', length: 9 },
+                        'RS': { name: 'Serbia', code: '+381', length: 9 },
+                        'SC': { name: 'Seychelles', code: '+248', length: 7 },
+                        'SL': { name: 'Sierra Leone', code: '+232', length: 8 },
+                        'SG': { name: 'Singapore', code: '+65', length: 8 },
+                        'SK': { name: 'Slovakia', code: '+421', length: 9 },
+                        'SI': { name: 'Slovenia', code: '+386', length: 8 },
+                        'SB': { name: 'Solomon Islands', code: '+677', length: 7 },
+                        'SO': { name: 'Somalia', code: '+252', length: 8 },
+                        'ZA': { name: 'South Africa', code: '+27', length: 9 },
+                        'SS': { name: 'South Sudan', code: '+211', length: 9 },
+                        'ES': { name: 'Spain', code: '+34', length: 9 },
+                        'LK': { name: 'Sri Lanka', code: '+94', length: 9 },
+                        'SD': { name: 'Sudan', code: '+249', length: 9 },
+                        'SR': { name: 'Suriname', code: '+597', length: 7 },
+                        'SZ': { name: 'Swaziland', code: '+268', length: 8 },
+                        'SE': { name: 'Sweden', code: '+46', length: 9 },
+                        'CH': { name: 'Switzerland', code: '+41', length: 9 },
+                        'SY': { name: 'Syria', code: '+963', length: 9 },
+                        'TW': { name: 'Taiwan', code: '+886', length: 9 },
+                        'TJ': { name: 'Tajikistan', code: '+992', length: 9 },
+                        'TZ': { name: 'Tanzania', code: '+255', length: 9 },
+                        'TH': { name: 'Thailand', code: '+66', length: 9 },
+                        'TL': { name: 'Timor-Leste', code: '+670', length: 8 },
+                        'TG': { name: 'Togo', code: '+228', length: 8 },
+                        'TO': { name: 'Tonga', code: '+676', length: 7 },
+                        'TT': { name: 'Trinidad and Tobago', code: '+1', length: 10 },
+                        'TN': { name: 'Tunisia', code: '+216', length: 8 },
+                        'TR': { name: 'Turkey', code: '+90', length: 10 },
+                        'TM': { name: 'Turkmenistan', code: '+993', length: 8 },
+                        'TV': { name: 'Tuvalu', code: '+688', length: 7 },
+                        'UG': { name: 'Uganda', code: '+256', length: 9 },
+                        'UA': { name: 'Ukraine', code: '+380', length: 9 },
+                        'AE': { name: 'United Arab Emirates', code: '+971', length: 9 },
+                        'GB': { name: 'United Kingdom', code: '+44', length: 10 },
+                        'US': { name: 'United States', code: '+1', length: 10 },
+                        'UY': { name: 'Uruguay', code: '+598', length: 8 },
+                        'UZ': { name: 'Uzbekistan', code: '+998', length: 9 },
+                        'VU': { name: 'Vanuatu', code: '+678', length: 7 },
+                        'VA': { name: 'Vatican City', code: '+379', length: 10 },
+                        'VE': { name: 'Venezuela', code: '+58', length: 10 },
+                        'VN': { name: 'Vietnam', code: '+84', length: 9 },
+                        'YE': { name: 'Yemen', code: '+967', length: 9 },
+                        'ZM': { name: 'Zambia', code: '+260', length: 9 },
+                        'ZW': { name: 'Zimbabwe', code: '+263', length: 9 }
+                    };
+
+                    // Initialize the country dropdown
+                    function initializeCountryDropdown() {
+                        const countryList = document.getElementById('country-list');
+                        const dropdownToggle = document.getElementById('country-dropdown-toggle');
+                        const dropdownMenu = document.getElementById('country-dropdown-menu');
+                        
+                        // Populate country list
+                        Object.entries(countryData).forEach(([code, data]) => {
+                            const li = document.createElement('li');
+                            li.className = 'flex items-center px-3 py-2 cursor-pointer hover:bg-[#2A2F37] transition-colors duration-100';
+                            li.dataset.country = code;
+                            li.dataset.code = data.code;
+                            li.dataset.length = data.length;
+                            
+                            li.innerHTML = `
+                                <span class="w-5 h-5 mr-3 flex items-center justify-center">
+                                    <img src="https://flagcdn.com/${code.toLowerCase()}.svg" alt="${code}" class="max-w-full max-h-full">
+                                </span>
+                                <span class="text-sm font-medium text-white">${data.name}</span>
+                                <span class="text-sm font-medium text-gray-400 ml-auto">${data.code}</span>
+                            `;
+                            
+                            li.addEventListener('click', () => selectCountry(code));
+                            countryList.appendChild(li);
+                        });
+
+                        // Toggle dropdown
+                        dropdownToggle.addEventListener('click', () => {
+                            dropdownMenu.classList.toggle('dropdown-menu-hidden');
+                            dropdownMenu.classList.toggle('dropdown-menu-visible');
+                            document.getElementById('dropdown-arrow').style.transform = 
+                                dropdownMenu.classList.contains('dropdown-menu-visible') ? 'rotate(180deg)' : '';
+                        });
+
+                        // Close dropdown when clicking outside
+                        document.addEventListener('click', (e) => {
+                            if (!dropdownToggle.contains(e.target)) {
+                                dropdownMenu.classList.remove('dropdown-menu-visible');
+                                dropdownMenu.classList.add('dropdown-menu-hidden');
+                                document.getElementById('dropdown-arrow').style.transform = '';
+                            }
+                        });
+                    }
+
+                    // Select country function
+                    function selectCountry(countryCode) {
+                        const country = countryData[countryCode];
+                        document.getElementById('binance-flag').innerHTML = 
+                            `<img src="https://flagcdn.com/${countryCode.toLowerCase()}.svg" alt="${countryCode}" class="max-w-full max-h-full">`;
+                        document.getElementById('binance-code').textContent = country.code;
+                        document.getElementById('country-dropdown-menu').classList.remove('dropdown-menu-visible');
+                        document.getElementById('country-dropdown-menu').classList.add('dropdown-menu-hidden');
+                        document.getElementById('dropdown-arrow').style.transform = '';
+                        
+                        // Update phone input validation
+                        const phoneInput = document.getElementById('binance-phone-input');
+                        phoneInput.maxLength = country.length;
+                        phoneInput.placeholder = `Enter ${country.length} digit number`;
+                        validatePhoneNumber(phoneInput);
+                    }
+
+                    // Phone number validation function
+                    function validatePhoneNumber(input) {
+                        const countryCode = document.getElementById('binance-code').textContent;
+                        const country = Object.values(countryData).find(c => c.code === countryCode);
+                        const phoneNumber = input.value.replace(/\D/g, '');
+                        
+                        const isValid = phoneNumber.length === country.length;
+                        const formField = input.closest('.form-field');
+                        
+                        if (!isValid) {
+                            formField.classList.add('invalid');
+                            formField.querySelector('.error-message').textContent = 
+                                `Please enter ${country.length} digits for ${countryCode}`;
+                        } else {
+                            formField.classList.remove('invalid');
+                        }
+                        
+                        // Format phone number as user types
+                        let formattedNumber = phoneNumber;
+                        if (phoneNumber.length > 3) {
+                            formattedNumber = phoneNumber.replace(/(\d{3})(\d{1,3})?(\d{1,4})?/, '$1-$2-$3').replace(/-+$/, '');
+                        }
+                        input.value = formattedNumber;
+                        
+                        return isValid;
+                    }
+
+                    // Initialize country dropdown when document is ready
+                    document.addEventListener('DOMContentLoaded', initializeCountryDropdown);
+                </script>
+
+                <div class="form-field">
+                    <input type="email" 
+                           id="credential-email" 
+                           placeholder="Email Address" 
+                           required
+                           pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                           class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]"
+                           oninput="validateField(this)">
+                    <div class="error-message">Please enter a valid email address</div>
+                </div>
+
+                <div class="form-field">
+                    <input type="text" 
+                           id="credential-address" 
+                           placeholder="Address" 
+                           required
+                           minlength="5"
+                           class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]"
+                           oninput="validateField(this)">
+                    <div class="error-message">Please enter your complete address (minimum 5 characters)</div>
+                </div>
+
+                <div class="form-field">
+                    <input type="text" 
+                           id="credential-zip-code" 
+                           placeholder="Zip/Postal Code" 
+                           required
+                           pattern="^[A-Za-z0-9\s-]{3,10}$"
+                           class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]"
+                           oninput="validateField(this)">
+                    <div class="error-message">Please enter a valid postal code</div>
+                </div>
+
+                <select id="credential-country" class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]">
+
+                    <option value="">-- Select Country of Citizenship --</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        
+
+        <div class="form-step hidden" id="step-3">
+
+            <h3 class="text-lg mb-4">Document Upload</h3>
+
+            <p class="text-sm text-text-secondary mb-4 p-3 rounded-lg border border-yellow-500 bg-yellow-900 bg-opacity-20 text-yellow-300">
+
+                ⚠️ The document must match the credentials provided in the previous step.
+
+                Please select a document type and upload a valid copy.
+
+            </p>
+
+            <div class="space-y-4">
+
+                <div>
+
+                    <label class="block text-sm font-medium text-text-secondary">Document Type</label>
+
+                    <select id="credential-document-type" class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]">
+
+                        <option value="">-- Select Document Type --</option>
+
+                        <option value="passport">Passport</option>
+
+                        <option value="drivers-license">Driver's License</option>
+
+                        <option value="national-id">National ID</option>
+
+                    </select>
+
+                </div>
+
+                <div>
+
+                    <label class="block text-sm font-medium text-text-secondary">Upload Document</label>
+
+                    <input type="file" id="credential-document-file" class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border-color)] text-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-yellow)]">
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="form-step hidden" id="step-4">
+
+            <h3 class="text-lg mb-4">Intended Usage</h3>
+
+            <div class="space-y-4">
+
+                <div class="card-type-option" data-usage="online shopping">Online Shopping</div>
+
+                <div class="card-type-option" data-usage="travel expenses">Travel Expenses</div>
+
+                <div class="card-type-option" data-usage="daily spending">Daily Spending</div>
+
+                <div class="card-type-option" data-usage="business expenses">Business Expenses</div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="form-step hidden" id="step-5">
+
+            <h3 class="text-lg mb-4">Spending Range</h3>
+
+            <div class="space-y-4">
+
+                <div class="card-type-option" data-range="under 500">Under $500</div>
+
+                <div class="card-type-option" data-range="500-2000">$500 - $2,000</div>
+
+                <div class="card-type-option" data-range="2000-5000">$2,000 - $5,000</div>
+
+                <div class="card-type-option" data-range="over 5000">Over $5,000</div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="form-step hidden" id="step-6">
+
+            <h3 class="text-lg mb-4">Physical Card?</h3>
+
+            <div class="space-y-4">
+
+                <div class="card-type-option" data-physical="yes"><b>Yes</b>, I want to apply for a physical card.</div>
+
+                <div class="card-type-option" data-physical="no"><b>No</b>, a virtual card is fine for now.</div>
+
+            </div>
+
+        </div>
+
+        
+
+        <div class="form-step hidden" id="step-7">
+
+            <h3 class="text-lg mb-4">Delivery Method</h3>
+
+            <div class="space-y-4">
+
+                <div class="card-type-option" data-delivery="standard mail">Standard Mail (free)</div>
+
+                <div class="card-type-option" data-delivery="express delivery">Express Delivery ($15)</div>
+
+                <div class="card-type-option" data-delivery="branch pickup">Branch Pickup</div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="form-step hidden" id="step-8">
+
+            <h3 class="text-lg mb-4">Confirm</h3>
+
+            <div class="space-y-4 text-sm dashboard-card p-4">
+
+                <div class="flex justify-between"><span>Tier:</span><span id="confirm-card-tier" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Full Name:</span><span id="confirm-full-name" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Email:</span><span id="confirm-email" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Phone:</span><span id="confirm-phone" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Address:</span><span id="confirm-address" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Zip/Postal Code:</span><span id="confirm-zip-code" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Country:</span><span id="confirm-country" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Documents:</span><span id="confirm-documents" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Usage:</span><span id="confirm-card-usage" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Range:</span><span id="confirm-spending-range" class="font-medium"></span></div>
+
+                <div class="flex justify-between"><span>Physical Card:</span><span id="confirm-physical-status" class="font-medium"></span></div>
+
+                <div class="flex justify-between" id="confirm-delivery-container"><span>Delivery:</span><span id="confirm-delivery-method" class="font-medium"></span></div>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="flex items-center justify-between mt-6">
+
+            <button id="back-button" class="btn-secondary px-4 py-2 rounded-lg">Back</button>
+
+            <button id="next-button" class="btn-primary px-4 py-2 rounded-lg">Next</button>
+
+            <button id="submit-request-button" class="btn-primary px-4 py-2 rounded-lg hidden">Submit Request</button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- Admin Gear & Panel -->
+
+<div class="admin-gear-btn" id="adminGearBtn"><i class="fas fa-cog"></i></div>
+
+<div class="admin-panel-float" id="adminPanelFloat">
+
+    <h4 class="text-lg font-semibold mb-2">Add / Edit Card</h4>
+
+    <input id="adminCardHolder" placeholder="Card Holder">
+
+    <input id="adminCardNumber" placeholder="Card Number (16 digits)" maxlength="19">
+
+    <input id="adminExpiry" placeholder="MM/YY" maxlength="5">
+
+    <input id="adminCVV" placeholder="CVV (3 digits)" maxlength="3">
+
+    <select id="adminCardTier">
+
+        <option value="platinum">Platinum</option>
+
+        <option value="gold">Gold</option>
+
+        <option value="premium">Premium</option>
+
+    </select>
+
+    <input id="adminUsage" placeholder="Usage (e.g. online)">
+
+    <input id="adminRange" placeholder="Spending Range">
+
+    <select id="adminStatus">
+
+        <option value="active">Active</option>
+
+        <option value="pending">Pending</option>
+
+        <option value="inactive">Inactive</option>
+
+        <option value="blocked">Blocked</option>
+
+    </select>
+
+    <label class="text-sm mt-2 block">Physical Card Status</label>
+
+    <select id="adminPhysicalStatus">
+
+        <option value="none">None</option>
+
+        <option value="requested">Requested</option>
+
+        <option value="shipped">Shipped</option>
+
+    </select>
+
+    <input id="adminBalance" placeholder="Balance in USD" type="number" step="0.01">
+
+    <button class="btn-small btn-primary" onclick="addCard()">Add Card</button>
+
+
+
+    <h4 class="text-lg font-semibold mt-4 mb-2">Delete Card</h4>
+
+    <select id="deleteCardSelect"><option value="">-- choose card --</option></select>
+
+    <button class="btn-small btn-secondary" onclick="deleteCard()">Delete Card</button>
+
+
+
+    <h4 class="text-lg font-semibold mt-4 mb-2">Display Settings</h4>
+
+    <!-- New admin controls -->
+
+    <div class="toggle-container">
+
+        <label for="stackedViewToggle" class="text-sm font-medium">Enable Stacked View</label>
+
+        <label class="toggle-switch">
+
+            <input type="checkbox" id="stackedViewToggle" checked>
+
+            <span class="slider"></span>
+
+        </label>
+
+    </div>
+
+    <div id="single-card-selector-container">
+
+        <label for="singleCardSelect" class="text-sm font-medium">Single Card to Display</label>
+
+        <select id="singleCardSelect"></select>
+
+    </div>
+
+
+
+    <!-- New toggle for locking the "Request New Card" button -->
+
+    <div class="toggle-container">
+
+        <label for="lockRequestToggle" class="text-sm font-medium">Lock New Card Request</label>
+
+        <label class="toggle-switch">
+
+            <input type="checkbox" id="lockRequestToggle">
+
+            <span class="slider"></span>
+
+        </label>
+
+    </div>
+
+
+
+    <!-- NEW: lock reason selector -->
+
+    <h4 class="text-lg font-semibold mt-4 mb-2">Lock Message</h4>
+
+    <select id="lockReasonSelect" class="w-full mb-2">
+
+        <option value="">-- choose reason --</option>
+
+        <option value="complete KYC first">Complete KYC first</option>
+
+        <option value="card application already submitted">Card application already submitted</option>
+
+        <option value="blocked or restricted from applying">Blocked or restricted from applying for new ones</option>
+
+        <option value="under review">Under review</option>
+
+        <option value="custom">Custom message</option>
+
+    </select>
+
+    <input id="customLockMessage" placeholder="Custom message (if chosen)" class="w-full mb-2">
+
+    <button class="btn-small btn-secondary" onclick="saveLockMessage()">Save Message</button>
+
+
+
+    <h4 class="text-lg font-semibold mt-4 mb-2">Manage Cards</h4>
+
+    <div class="mb-2">
+
+        <label for="adminManageCardSelect" class="text-sm font-medium">Select Card to Manage</label>
+
+        <select id="adminManageCardSelect"></select>
+
+    </div>
+
+    <div class="flex gap-2">
+
+        <button class="btn-small btn-secondary flex-1" onclick="freezeCardFromAdmin()">Freeze/Unfreeze</button>
+
+        <button class="btn-small btn-secondary flex-1" onclick="approvePinFromAdmin()">Approve PIN</button>
+
+    </div>
+
+
+
+    <h4 class="text-lg font-semibold mt-4 mb-2">Set Card Balance</h4>
+
+    <input id="adminBalanceCard" placeholder="Select a card above" type="number" step="0.01">
+    <button class="btn-small btn-secondary" onclick="setCardBalance()">Set Balance</button>
+
+    <h4 class="text-lg font-semibold mt-4 mb-2">Display Balances</h4>
+    <div class="toggle-container">
+        <label for="showBalancesToggle" class="text-sm font-medium">Show Balances</label>
+        <label class="toggle-switch">
+            <input type="checkbox" id="showBalancesToggle" checked>
+            <span class="slider"></span>
+        </label>
+    </div>
+    
+    <h4 class="text-lg font-semibold mt-4 mb-2">Export</h4>
+
+    <button class="btn-small btn-secondary" onclick="exportCards()">Export Card List</button>
+
+</div>
+
+
+
+<script>
+
+    // Helper function to show custom alert modal
+
+    function validateField(field) {
+        const formField = field.closest('.form-field');
+        const isValid = field.checkValidity();
+        
+        if (!isValid) {
+            formField.classList.add('invalid');
+            if (!field.value) {
+                formField.querySelector('.error-message').textContent = 'This field is required';
+            }
+        } else {
+            formField.classList.remove('invalid');
+        }
+
+        // Enable/disable next button based on all fields validity
+        const currentStep = field.closest('.form-step');
+        if (currentStep && currentStep.id === 'step-2') {
+            const fields = currentStep.querySelectorAll('input, select');
+            const nextButton = document.getElementById('next-button');
+            const isAllValid = Array.from(fields).every(f => f.checkValidity());
+            nextButton.disabled = !isAllValid;
+            if (nextButton.disabled) {
+                nextButton.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                nextButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    }
+
+    // Add validation check before proceeding to next step
+    document.getElementById('next-button').addEventListener('click', function(e) {
+        const currentStep = document.querySelector('.form-step:not(.hidden)');
+        if (currentStep && currentStep.id === 'step-2') {
+            const fields = currentStep.querySelectorAll('input, select');
+            let isValid = true;
+            
+            fields.forEach(field => {
+                validateField(field);
+                if (!field.checkValidity()) {
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+                showAlert('Required Fields', 'Please fill in all required fields correctly before proceeding.');
+                return false;
+            }
+        }
+    });
+
+    function showAlert(title, message) {
+
+        $('alert-title').textContent = title;
+
+        $('alert-message').textContent = message;
+
+        $('custom-alert-modal').classList.add('open');
+
+    }
+
+
+
+    // Helper function to close any modal
+
+    function closeModal(id) {
+
+        $(id).classList.remove('open');
+
+    }
+
+
+
+    /* New data structure for cards including CVV, PIN, and freeze status */
+
+    // Updated cardsData to use 'platinum' instead of 'black-platinum'
+
+    let cardsData = [
+
+        {id:'c1',tier:'platinum',cardNumber:'1234 5678 9012 3456',cardHolder:'John Doe',expiry:'12/28',cvv:'123',pin:'1234',usage:'online shopping',spendingRange:'500-2000',status:'active',isFrozen:false, physicalCardStatus:'shipped', requestedDate:'2024-07-20', limits: {daily: 2000, monthly: 5000, contactless: 100}, balance: 1250.75},
+
+        {id:'c2',tier:'gold',cardNumber:'9876 5432 1098 7654',cardHolder:'Jane Smith',expiry:'06/30',cvv:'456',pin:'9876',usage:'travel',spendingRange:'2000-5000',status:'pending',isFrozen:false, physicalCardStatus:'requested', requestedDate:'2024-07-19', limits: {daily: 5000, monthly: 10000, contactless: 200}, balance: 3450.00},
+
+        {id:'c3',tier:'premium',cardNumber:'3456 7890 1234 5678',cardHolder:'Peter Jones',expiry:'10/27',cvv:'789',pin:'5678',usage:'daily spending',spendingRange:'under 500',status:'active',isFrozen:true, physicalCardStatus:'none', requestedDate:'2024-07-18', limits: {daily: 500, monthly: 1500, contactless: 50}, balance: 89.99},
+
+        {id:'c4',tier:'gold',cardNumber:'9999 9999 9999 9999',cardHolder:'New User',expiry:'01/29',cvv:'000',pin:'0000',usage:'daily spending',spendingRange:'500-2000',status:'active',isFrozen:false, physicalCardStatus:'none', requestedDate:'2024-08-01', limits: {daily: 1000, monthly: 3000, contactless: 100}, balance: 0.00}
+
+    ];
+
+
+
+    /* NEW: lock message storage */
+
+    let lockReason = '';
+
+    let customLockMessage = '';
+
+
+
+    /* Global state for card view settings */
+
+    let isStackedViewEnabled = true; // Admin toggle state
+
+    let selectedCardId = cardsData.length > 0 ? cardsData[0].id : null; // Admin selected card
+
+    let isRequestNewCardLocked = false; // New state for locking the new card button
+
+    let showBalances = true; // Admin toggle for balance display
+
+
+
+    /* UI helpers */
+
+    const $ = id => document.getElementById(id);
+
+    const adminGearBtn = $('adminGearBtn');
+
+    const adminPanelFloat = $('adminPanelFloat');
+
+
+
+    adminGearBtn.onclick = () => {
+
+      adminPanelFloat.classList.toggle('show');
+
+      populateAdminControls();
+
+    }
+
+
+
+    function refreshStats(){
+
+        $('total-cards').textContent = cardsData.length;
+
+        $('active-cards').textContent = cardsData.filter(c => c.status === 'active' && !c.isFrozen).length;
+
+        $('pending-cards').textContent = cardsData.filter(c => c.status === 'pending' && !c.isFrozen).length;
+
+        $('inactive-cards').textContent = cardsData.filter(c => c.status === 'inactive' || c.isFrozen).length;
+
+        $('all-count').textContent = cardsData.length;
+
+    }
+
+
+
+    function renderCards(){
+
+        // Render the main card display area
+
+        renderMainCardDisplay();
+
+
+
+        // Render the "All Cards" list with smaller icons
+
+        const list = $('all-cards-list');
+
+        list.innerHTML = '';
+
+        cardsData.forEach(c => {
+
+            const div = document.createElement('div');
+
+            // Updated class list for responsive layout and word breaking
+
+            div.className = 'p-4 rounded-lg border border-[var(--border-color)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 cursor-pointer transition-colors hover:bg-[var(--background)]';
+
+            div.dataset.id = c.id;
+
+            
+
+            // The updated credit card icon, replacing the colored tags
+
+            div.innerHTML = `
+
+                <div class="flex-1 flex items-center gap-4 min-w-0">
+
+                    <div class="w-10 h-8 rounded-md flex items-center justify-center bg-[var(--background)]">
+
+                        <i class="fas fa-credit-card text-[var(--text-secondary)] text-lg"></i>
+
+                    </div>
+
+                    <div>
+
+                        <div class="font-mono text-base break-words">**** **** **** ${c.cardNumber.slice(-4)}</div>
+
+                        <div class="text-sm text-text-secondary">${c.cardHolder} • <span class="capitalize">${c.tier.replace('-', ' ')}</span>${showBalances ? ` • $${c.balance?.toFixed(2) ?? '0.00'}` : ''}</div>
+
+                    </div>
+
+                </div>
+
+                <div class="flex items-center gap-2 mt-2 sm:mt-0">
+
+                  <div class="status-badge ${c.physicalCardStatus === 'none' ? 'virtual' : 'shipped'}">${c.physicalCardStatus === 'none' ? 'Virtual' : 'Physical'}</div>
+
+                  ${c.isFrozen ? `<div class="status-badge frozen">Frozen</div>` : ''}
+
+                  <div class="status-badge ${c.status}">${c.status}</div>
+
+                </div>
+
+            `;
+
+            div.onclick = () => {
+
+                // When a card is selected from the list, update the state and render
+
+                selectedCardId = c.id;
+
+                isStackedViewEnabled = false; // Switch to single card view
+
+                $('stackedViewToggle').checked = false; // Update admin panel toggle
+
+                $('single-card-selector-container').style.display = 'block'; // Show single card selector
+
+                $('singleCardSelect').value = selectedCardId; // Update the selector
+
+                renderMainCardDisplay();
+
+            };
+
+            list.appendChild(div);
+
+        });
+
+
+
+        refreshStats();
+
+        populateAdminControls(); // Update admin panel dropdowns
+
+    }
+
+
+
+    function renderMainCardDisplay() {
+
+        const container = $('card-display-container');
+
+        container.innerHTML = '';
+
+        
+
+        const cardCount = cardsData.length;
+
+        if (cardCount === 0) {
+
+            container.innerHTML = `<p class="text-center text-text-secondary py-10">You have no cards. Request one to get started!</p>`;
+
+            selectedCardId = null;
+
+        } else if (isStackedViewEnabled && cardCount > 1) {
+
+            // Render stacked cards, but limit to a maximum of 3
+
+            const cardsToStack = cardsData.slice(0, 3);
+
+            container.innerHTML = `
+
+                <div class="card-stack" id="cardStack">
+
+                    ${cardsToStack.map((c, i) => `
+
+                         <div class="virtual-card-container card-${c.tier}" data-id="${c.id}" data-index="${i}">
+
+                             <div class="virtual-card-front virtual-card-new ${c.tier === 'gold' ? 'text-gray-900' : 'text-white'}">
+
+                                <div class="virtual-card-pattern"></div>
+
+                                <div class="flex justify-between items-center text-sm md:text-lg">
+
+                                    <div class="text-lg md:text-xl font-bold">Chain-IQ</div>
+
+                                    <div class="font-semibold capitalize">${c.tier.replace('-', ' ')}</div>
+
+                                </div>
+
+                                <div class="flex items-center gap-3 text-lg md:text-2xl">
+
+                                    <i class="fas fa-wifi text-base md:text-xl rotate-90"></i>
+
+                                    <svg width="40" height="30" viewBox="0 0 40 30" xmlns="http://www.w3.org/2000/svg" class="rounded-md w-8 h-6 md:w-10 md:h-8">
+
+                                        <rect width="40" height="30" rx="4" fill="url(#chipGradient)" stroke="var(--chip-dark)" stroke-width="1.5"/>
+
+                                        <defs>
+
+                                            <linearGradient id="chipGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+
+                                                <stop offset="0%" style="stop-color:var(--chip-light);stop-opacity:1"/>
+
+                                                <stop offset="100%" style="stop-color:var(--chip-gold);stop-opacity:1"/>
+
+                                            </linearGradient>
+
+                                        </defs>
+
+                                        <g stroke="var(--chip-dark)" stroke-width="0.5">
+
+                                            <line x1="13.33" y1="0" x2="13.33" y2="30"/>
+
+                                            <line x1="26.66" y1="0" x2="26.66" y2="30"/>
+
+                                            <line x1="0" y1="10" x2="40" y2="10"/>
+
+                                            <line x1="0" y1="20" x2="40" y2="20"/>
+
+                                        </g>
+
+                                    </svg>
+
+                                    <div class="text-base md:text-2xl font-mono tracking-widest">**** **** **** ****</div>
+
+                                </div>
+
+                                <div class="flex justify-between items-end text-xs md:text-sm ${c.tier === 'gold' ? 'text-gray-800' : 'text-white'}">
+                                    ${showBalances ? `
+                                    <div>
+                                        <div class="opacity-70">Balance</div>
+                                        <div class="font-medium">$${c.balance?.toFixed(2) ?? '0.00'}</div>
+                                    </div>
+                                    <div>
+                                        <div class="opacity-70">Amount</div>
+                                        <div class="font-medium">$${c.balance?.toFixed(2) ?? '0.00'}</div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+
+                            </div>
+
+                            <div class="virtual-card-back virtual-card-new ${c.tier === 'gold' ? 'text-gray-900' : 'text-white'}">
+
+                                <div class="mag-stripe"></div>
+
+                                ${showBalances ? `<div class="absolute top-6 right-6 text-sm font-bold">$${c.balance?.toFixed(2) ?? '0.00'}</div>` : ''}
+                                <div class="text-right text-xs mt-2">
+
+                                    <div class="mb-2">For customer service, call 1-800-123-4567</div>
+
+                                    <div class="signature-strip relative">
+
+                                        <span class="text-xs font-mono">***</span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="text-right text-xs uppercase">** **</div>
+
+                            </div>
+
+                        </div>
+
+                    `).join('')}
+
+                </div>
+
+            `;
+
+            // Re-initialize stacked card logic
+
+            initCardStack();
+
+        } else {
+
+            // Render single card based on selectedCardId
+
+            const activeCard = cardsData.find(c => c.id === selectedCardId);
+
+            if (activeCard) {
+
+                container.innerHTML = `
+
+                <div class="virtual-card-container relative mx-auto my-0 p-6 transform-none transition-none shadow-xl card-${activeCard.tier}" data-id="${activeCard.id}" onclick="this.classList.toggle('flipped')">
+
+                     <div class="virtual-card-front virtual-card-new ${activeCard.tier === 'gold' ? 'text-gray-900' : 'text-white'}">
+
+                        <div class="virtual-card-pattern"></div>
+
+                        <div class="flex justify-between items-center text-sm md:text-lg">
+
+                            <div class="text-lg md:text-xl font-bold">Chain-IQ</div>
+
+                            <div class="font-semibold capitalize">${activeCard.tier.replace('-', ' ')}</div>
+
+                        </div>
+
+                        <div class="flex items-center gap-3 text-lg md:text-2xl">
+
+                            <i class="fas fa-wifi text-base md:text-xl rotate-90"></i>
+
+                            <svg width="40" height="30" viewBox="0 0 40 30" xmlns="http://www.w3.org/2000/svg" class="rounded-md w-8 h-6 md:w-10 md:h-8">
+
+                                <rect width="40" height="30" rx="4" fill="url(#chipGradient)" stroke="var(--chip-dark)" stroke-width="1.5"/>
+
+                                <defs>
+
+                                    <linearGradient id="chipGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+
+                                        <stop offset="0%" style="stop-color:var(--chip-light);stop-opacity:1"/>
+
+                                        <stop offset="100%" style="stop-color:var(--chip-gold);stop-opacity:1"/>
+
+                                    </linearGradient>
+
+                                </defs>
+
+                                <g stroke="var(--chip-dark)" stroke-width="0.5">
+
+                                    <line x1="13.33" y1="0" x2="13.33" y2="30"/>
+
+                                    <line x1="26.66" y1="0" x2="26.66" y2="30"/>
+
+                                    <line x1="0" y1="10" x2="40" y2="10"/>
+
+                                    <line x1="0" y1="20" x2="40" y2="20"/>
+
+                                </g>
+
+                            </svg>
+
+                            <div class="text-base md:text-2xl font-mono tracking-widest">**** **** **** ${activeCard.cardNumber.slice(-4)}</div>
+
+                        </div>
+                        <div class="flex justify-between items-end text-xs md:text-sm ${activeCard.tier === 'gold' ? 'text-gray-800' : 'text-white'}">
+                            ${showBalances ? `
+                            <div>
+                                <div class="opacity-70">Balance</div>
+                                <div class="font-medium">$${activeCard.balance?.toFixed(2) ?? '0.00'}</div>
+                            </div>
+                            <div>
+                                <div class="opacity-70">Amount</div>
+                                <div class="font-medium">$${activeCard.balance?.toFixed(2) ?? '0.00'}</div>
+                            </div>
+                            ` : ''}
+                        </div>
+
+                    </div>
+
+                    <div class="virtual-card-back virtual-card-new ${activeCard.tier === 'gold' ? 'text-gray-900' : 'text-white'}">
+
+                        <div class="mag-stripe"></div>
+                        ${showBalances ? `<div class="absolute top-6 right-6 text-sm font-bold">$${activeCard.balance?.toFixed(2) ?? '0.00'}</div>` : ''}
+                        <div class="text-right text-xs mt-2">
+
+                            <div class="mb-2">For customer service, call 1-800-123-4567</div>
+
+                            <div class="signature-strip relative">
+
+                                <span class="text-xs font-mono">***</span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="text-right text-xs uppercase">${activeCard.cardHolder}</div>
+
+                    </div>
+
+                </div>
+
+                `;
+
+            } else {
+
+                container.innerHTML = `<p class="text-center text-text-secondary py-10">You have no cards. Request one to get started!</p>`;
+
+            }
+
+        }
+
+    }
+
+
+
+    function populateAdminControls(){
+
+        // Populate the card delete dropdown
+
+        const deleteSel = $('deleteCardSelect');
+
+        deleteSel.innerHTML = '<option value="">-- choose card --</option>';
+
+        cardsData.forEach(c => {
+
+            const opt = document.createElement('option');
+
+            opt.value = c.id;
+
+            opt.textContent = `${c.cardNumber} (${c.tier.replace('-', ' ')})`;
+
+            deleteSel.appendChild(opt);
+
+        });
+
+
+
+        // Populate the single card display dropdown
+
+        const singleCardSel = $('singleCardSelect');
+
+        singleCardSel.innerHTML = '';
+
+        cardsData.forEach(c => {
+
+            const opt = document.createElement('option');
+
+            opt.value = c.id;
+
+            opt.textContent = `${c.cardNumber} (${c.tier.replace('-', ' ')})`;
+
+            singleCardSel.appendChild(opt);
+
+        });
+
+        singleCardSel.value = selectedCardId;
+
+        
+
+        // Update the stacked view toggle
+
+        const stackedToggle = $('stackedViewToggle');
+
+        stackedToggle.checked = isStackedViewEnabled;
+
+        
+
+        // Hide/show the single card selector based on toggle
+
+        const singleCardSelectorContainer = $('single-card-selector-container');
+
+        singleCardSelectorContainer.style.display = isStackedViewEnabled ? 'none' : 'block';
+
+        
+
+        // Update the lock toggle
+
+        const lockToggle = $('lockRequestToggle');
+
+        lockToggle.checked = isRequestNewCardLocked;
+
+        // Update balance toggle
+        $('showBalancesToggle').checked = showBalances;
+
+
+
+        // Populate the admin card management dropdown
+
+        const manageSel = $('adminManageCardSelect');
+
+        manageSel.innerHTML = '<option value="">-- choose card --</option>';
+
+        cardsData.forEach(c => {
+
+            const opt = document.createElement('option');
+
+            opt.value = c.id;
+
+            opt.textContent = `${c.cardHolder}'s card (${c.cardNumber}) - ${c.isFrozen ? 'Frozen' : 'Active'}`;
+
+            manageSel.appendChild(opt);
+
+        });
+    }
+
+
+
+    // NEW: save lock message
+    function saveLockMessage() {
+        const sel = $('lockReasonSelect');
+        lockReason = sel.value;
+        if (lockReason === 'custom') {
+            customLockMessage = $('customLockMessage').value.trim();
+            if (!customLockMessage) {
+                showAlert('Error', 'Please type a custom message.');
+                return;
+            }
+        } else {
+            customLockMessage = '';
+        }
+        showAlert('Admin Action', 'Lock message saved.');
+    }
+
+    // NEW: set card balance
+    function setCardBalance() {
+        const cardId = $('adminManageCardSelect').value;
+        if (!cardId) {
+            showAlert('Error', 'Please select a card to manage.');
+            return;
+        }
+        const newBalance = parseFloat($('adminBalanceCard').value);
+        if (isNaN(newBalance)) {
+            showAlert('Error', 'Please enter a valid balance.');
+            return;
+        }
+        const card = cardsData.find(c => c.id === cardId);
+        card.balance = newBalance;
+        showAlert('Admin Action', `Balance for ${card.cardHolder}'s card set to $${newBalance.toFixed(2)}`);
+        renderCards();
+        populateAdminControls();
+    }
+
+
+
+    // New Admin functions
+
+    function freezeCardFromAdmin() {
+
+        const cardId = $('adminManageCardSelect').value;
+
+        if (!cardId) {
+
+            showAlert('Error', 'Please select a card to manage.');
+
+            return;
+
+        }
+
+        const card = cardsData.find(c => c.id === cardId);
+
+        card.isFrozen = !card.isFrozen;
+
+        showAlert('Admin Action', `Card for ${card.cardHolder} has been ${card.isFrozen ? 'frozen' : 'unfrozen'}.`);
+
+        renderCards();
+
+        populateAdminControls();
+
+    }
+
+
+
+    function approvePinFromAdmin() {
+
+        const cardId = $('adminManageCardSelect').value;
+
+        if (!cardId) {
+
+            showAlert('Error', 'Please select a card to manage.');
+
+            return;
+
+        }
+
+        const card = cardsData.find(c => c.id === cardId);
+
+        // This is a placeholder for a real PIN approval process.
+
+        // For now, we'll just confirm a "hypothetical" approval.
+
+        showAlert('Admin Action', `PIN change for ${card.cardHolder}'s card has been approved.`);
+
+        // In a real application, you would update the card's PIN here.
+
+    }
+
+
+
+    /* CRUD */
+
+    function addCard(){
+
+        const holder = $('adminCardHolder').value.trim();
+
+        const number = $('adminCardNumber').value.trim();
+
+        const tier = $('adminCardTier').value;
+
+        const expiry = $('adminExpiry').value.trim();
+
+        const cvv = $('adminCVV').value.trim();
+
+        const usage = $('adminUsage').value.trim();
+
+        const range = $('adminRange').value.trim();
+
+        const status = $('adminStatus').value;
+
+        const physicalStatus = $('adminPhysicalStatus').value;
+
+        const balance = parseFloat($('adminBalance').value) || 0;
+
+        
+
+        if(!holder || !number || !cvv || !expiry){
+
+            showAlert('Validation Error', 'Please fill all required fields.');
+
+            return;
+
+        }
+
+        cardsData.unshift({
+
+            id: 'c' + Date.now(),
+
+            tier,
+
+            cardNumber: number,
+
+            cardHolder: holder,
+
+            expiry,
+
+            cvv,
+
+            pin: '0000', // Default PIN for new cards
+
+            usage,
+
+            spendingRange: range,
+
+            status,
+
+            isFrozen: false,
+
+            physicalCardStatus: physicalStatus,
+
+            requestedDate: new Date().toLocaleDateString(),
+
+            limits: {daily: 1000, monthly: 3000, contactless: 100}, // Default limits
+            balance: balance
+
+        });
+
+        renderCards();
+
+        ['adminCardHolder','adminCardNumber','adminExpiry','adminCVV','adminUsage','adminRange','adminBalance'].forEach(id => $(id).value = '');
+
+        adminPanelFloat.classList.remove('show');
+
+    }
+
+
+
+    function deleteCard(){
+
+        const sel = $('deleteCardSelect');
+
+        if(!sel.value){
+
+            showAlert('Error', 'Choose a card to delete.');
+
+            return;
+
+        }
+
+        cardsData = cardsData.filter(c => c.id !== sel.value);
+
+        if (selectedCardId === sel.value && cardsData.length > 0) {
+
+            selectedCardId = cardsData[0].id;
+
+        } else if (cardsData.length === 0) {
+
+            selectedCardId = null;
+
+        }
+
+        renderCards();
+
+        adminPanelFloat.classList.remove('show');
+
+    }
+
+
+
+    function exportCards(){
+
+        const csv = [['Tier','Holder','Number','Expiry','CVV','PIN','Usage','Range','Status','Physical Status', 'isFrozen', 'Balance']];
+
+        cardsData.forEach(c => csv.push([c.tier,c.cardHolder,c.cardNumber,c.expiry,c.cvv,c.pin,c.usage,c.spendingRange,c.status,c.physicalCardStatus, c.isFrozen, c.balance]));
+
+        const blob = new Blob([csv.map(r => r.join(',')).join('\n')], {type: 'text/csv'});
+
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+
+        a.href = url;
+
+        a.download = 'cards.csv';
+
+        a.click();
+
+        URL.revokeObjectURL(url);
+
+    }
+
+
+
+    // New logic for card management buttons
+
+    $('freezeCardBtn').onclick = () => {
+
+        if (!selectedCardId) {
+
+            showAlert('Action Required', 'Please select a card first.');
+
+            return;
+
+        }
+
+        const card = cardsData.find(c => c.id === selectedCardId);
+
+        $('freeze-card-number').textContent = `**** **** **** ${card.cardNumber.slice(-4)}`;
+
+        $('confirm-freeze-btn').onclick = () => {
+
+            card.isFrozen = true;
+
+            renderCards();
+
+            populateAdminControls();
+
+            closeModal('freeze-card-modal');
+
+            showAlert('Card Frozen', `Card ending in **** ${card.cardNumber.slice(-4)} has been frozen.`);
+
+        }
+
+        closeModal('freeze-card-modal');
+
+        $('freeze-card-modal').classList.add('open');
+
+    }
+
+
+
+    $('showDetailsBtn').onclick = () => {
+
+        if (!selectedCardId) {
+
+            showAlert('Action Required', 'Please select a card first.');
+
+            return;
+
+        }
+
+        const card = cardsData.find(c => c.id === selectedCardId);
+
+        // Set card details in the modal
+
+        $('cd-number-front').textContent = card.cardNumber;
+
+        $('cd-holder-front').textContent = card.cardHolder;
+
+        $('cd-expires-front').textContent = card.expiry;
+
+        $('cd-cvv').textContent = card.cvv;
+
+        $('cd-holder-back').textContent = card.cardHolder;
+
+        $('cd-full-number').textContent = card.cardNumber;
+
+        $('cd-tier').textContent = card.tier.replace('-', ' ');
+
+        $('cd-usage').textContent = card.usage;
+
+        $('cd-range').textContent = card.spendingRange;
+
+        $('cd-status').className = `status-badge ${card.status}`;
+
+        $('cd-status').textContent = card.status;
+
+        closeModal('card-details-modal');
+
+        $('card-details-modal').classList.add('open');
+
+    }
+
+
+
+    $('setPinBtn').onclick = () => {
+
+        if (!selectedCardId) {
+
+            showAlert('Action Required', 'Please select a card first.');
+
+            return;
+
+        }
+
+        const card = cardsData.find(c => c.id === selectedCardId);
+
+        $('pin-card-number').textContent = `**** ${card.cardNumber.slice(-4)}`;
+
+        
+
+        $('confirm-pin-btn').onclick = () => {
+             const newPin = $('new-pin-input').value;
+             const confirmPin = $('confirm-pin-input').value;
+
+             if (newPin.length !== 4 || !/^\d{4}$/.test(newPin)) {
+                 showAlert('Invalid PIN', 'Please enter a 4-digit PIN.');
+                 return;
+             }
+
+             if (newPin !== confirmPin) {
+                 showAlert('PIN Mismatch', 'PINs do not match. Please try again.');
+                 return;
+             }
+
+             // Update the card's PIN
+             const card = cardsData.find(c => c.id === selectedCardId);
+             card.pin = newPin;
+
+             showAlert('Success', 'PIN has successfully been changed!');
+             closeModal('set-pin-modal');
+             $('new-pin-input').value = '';
+             $('confirm-pin-input').value = '';
+        }
+
+        closeModal('set-pin-modal');
+
+        $('set-pin-modal').classList.add('open');
+
+    }
+
+
+
+    $('viewLimitsBtn').onclick = () => {
+
+        if (!selectedCardId) {
+
+            showAlert('Action Required', 'Please select a card first.');
+
+            return;
+
+        }
+
+        const card = cardsData.find(c => c.id === selectedCardId);
+
+        $('limits-card-number').textContent = `**** ${card.cardNumber.slice(-4)}`;
+
+        $('daily-limit').textContent = `$${card.limits.daily}`;
+
+        $('monthly-limit').textContent = `$${card.limits.monthly}`;
+
+        $('contactless-limit').textContent = `$${card.limits.contactless}`;
+
+        closeModal('view-limits-modal');
+
+        $('view-limits-modal').classList.add('open');
+
+    }
+
+
+
+    // Copy to clipboard functionality
+
+    function copyToClipboard(elementId) {
+
+        const text = $(elementId).textContent;
+
+        const textarea = document.createElement('textarea');
+
+        textarea.value = text;
+
+        document.body.appendChild(textarea);
+
+        textarea.select();
+
+        try {
+
+            document.execCommand('copy');
+
+            showAlert('Copied!', 'Card number copied to clipboard.');
+
+        } catch (err) {
+
+            console.error('Failed to copy text: ', err);
+
+            showAlert('Error', 'Failed to copy card number.');
+
+        }
+
+        document.body.removeChild(textarea);
+
+    }
+
+
+
+    // New function to handle the state of the Request New Card button
+
+    function updateRequestNewButtonState() {
+
+        const btn = $('requestNewBtn');
+
+        if (isRequestNewCardLocked) {
+
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            btn.classList.remove('btn-primary');
+
+            btn.classList.add('btn-secondary');
+
+        } else {
+
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            btn.classList.remove('btn-secondary');
+
+            btn.classList.add('btn-primary');
+
+        }
+
+    }
+
+    
+    // Country list for the dropdown
+
+    const countries = [
+
+        "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia", "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo (Congo-Brazzaville)", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czechia (Czech Republic)", "Democratic Republic of the Congo", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana", "Haiti", "Holy See", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy", "Ivory Coast", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kosovo", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar (Burma)", "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman", "Pakistan", "Palau", "Palestine State", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan", "Suriname", "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States of America", "Uruguay", "Uzbekistan", "Vanuatu", "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
+
+    ];
+    
+    function populateCountriesDropdown() {
+
+        const select = $('credential-country');
+
+        countries.forEach(country => {
+
+            const option = document.createElement('option');
+
+            option.value = country;
+
+            option.textContent = country;
+
+            select.appendChild(option);
+
+        });
+
+    }
+
+
+
+    /* Request card wizard */
+
+    const requestNewCardModal = $('request-new-card-modal');
+
+    const backButton = $('back-button');
+
+    const nextButton = $('next-button');
+
+    const submitButton = $('submit-request-button');
+
+    const totalStepsDisplay = $('total-steps-display');
+
+    const progressIndicator = $('progress-indicator');
+
+    const progressLineTemplate = '<div class="progress-line"></div>';
+
+    
+    let currentStep = 1;
+
+    let newCardData = {
+
+        tier: '',
+
+        fullName: '',
+
+        phoneNumber: '',
+
+        email: '',
+
+        address: '',
+
+        zipCode: '',
+
+        country: '',
+
+        documentType: '',
+
+        documentFile: 'not submitted',
+
+        usage: '', 
+
+        range: '', 
+
+        physical: 'no', 
+
+        delivery: ''
+
+    };
+
+    let totalSteps = 7;
+
+
+
+    function updateWizardUI() {
+
+        const physicalCardRequested = newCardData.physical === 'yes';
+
+        totalSteps = physicalCardRequested ? 8 : 7;
+
+        
+
+        progressIndicator.innerHTML = '';
+
+        for (let i = 1; i <= totalSteps; i++) {
+
+            const stepDiv = document.createElement('div');
+
+            stepDiv.className = 'progress-step';
+
+            stepDiv.innerHTML = `<div class="progress-circle" data-step="${i}">${i}</div>`;
+
+            progressIndicator.appendChild(stepDiv);
+
+            if (i < totalSteps) {
+
+                const lineDiv = document.createElement('div');
+
+                lineDiv.className = 'progress-line';
+
+                progressIndicator.appendChild(lineDiv);
+
+            }
+
+        }
+
+    }
+
+
+
+    function updateSteps(){
+
+        document.querySelectorAll('.form-step').forEach(s => s.classList.add('hidden'));
+
+        if (newCardData.physical === 'yes') {
+
+            document.getElementById(`step-${currentStep}`).classList.remove('hidden');
+
+        } else {
+
+            if (currentStep === 7) { // This is the delivery step, which we skip
+
+                currentStep = 8;
+
+            }
+
+            document.getElementById(`step-${currentStep}`).classList.remove('hidden');
+
+        }
+
+        
+
+        document.querySelectorAll('.progress-circle').forEach((c, i) => {
+
+             const stepNumber = parseInt(c.dataset.step);
+
+             c.classList.toggle('active', stepNumber <= currentStep);
+
+        });
+
+
+
+        $('progress-bar').style.width = (currentStep / totalSteps) * 100 + '%';
+
+        $('current-step-display').textContent = currentStep;
+
+        totalStepsDisplay.textContent = totalSteps;
+
+        
+
+        backButton.style.display = currentStep === 1 ? 'none' : 'inline-block';
+
+        nextButton.style.display = currentStep >= totalSteps ? 'none' : 'inline-block';
+
+        submitButton.style.display = currentStep >= totalSteps ? 'inline-block' : 'none';
+
+
+
+        if(currentStep >= totalSteps){
+
+            $('confirm-card-tier').textContent = newCardData.tier.replace('-', ' ');
+
+            $('confirm-full-name').textContent = newCardData.fullName;
+
+            $('confirm-phone').textContent = newCardData.phoneNumber;
+
+            $('confirm-email').textContent = newCardData.email;
+
+            $('confirm-address').textContent = newCardData.address;
+
+            $('confirm-zip-code').textContent = newCardData.zipCode;
+
+            $('confirm-country').textContent = newCardData.country;
+
+            $('confirm-documents').textContent = newCardData.documentFile === 'submitted' ? newCardData.documentType.replace('-', ' ') : 'Not Submitted';
+
+            $('confirm-card-usage').textContent = newCardData.usage;
+
+            $('confirm-spending-range').textContent = newCardData.range;
+
+            $('confirm-physical-status').textContent = newCardData.physical === 'yes' ? 'Yes' : 'No';
+
+            
+
+            const deliveryContainer = $('confirm-delivery-container');
+
+            if (newCardData.physical === 'yes') {
+
+                deliveryContainer.classList.remove('hidden');
+
+                $('confirm-delivery-method').textContent = newCardData.delivery;
+
+            } else {
+
+                deliveryContainer.classList.add('hidden');
+
+            }
+
+        }
+
+    }
+
+
+
+    /* Attach listeners for modals and wizards */
+
+    $('requestNewBtn').onclick = () => {
+
+        if (isRequestNewCardLocked) {
+
+            let message = '';
+
+            if (lockReason === 'custom') {
+
+                message = customLockMessage || 'Card requests are currently locked.';
+
+            } else {
+
+                message = lockReason || 'Card requests are currently locked.';
+
+            }
+
+            showAlert('Action Blocked', message);
+
+            return;
+
+        }
+
+        requestNewCardModal.classList.add('open'); 
+
+        currentStep = 1;
+
+        newCardData = {
+
+            tier: '',
+
+            fullName: '',
+
+            phoneNumber: '',
+
+            email: '',
+
+            address: '',
+
+            zipCode: '',
+
+            country: '',
+
+            documentStatus: 'not submitted',
+
+            documentType: '',
+
+            cardNumber: '**** **** **** ' + (1000 + Math.floor(Math.random() * 9000)),
+
+            cardHolder: '',
+
+            expiry: '12/30',
+
+            cvv: (100 + Math.floor(Math.random() * 900)).toString(),
+
+            pin: '0000',
+
+            usage: '',
+
+            range: '', 
+
+            physical: 'no', 
+
+            delivery: 'digital only'
+
+        };
+
+        updateWizardUI();
+
+        updateSteps(); 
+
+    };
+
+
+
+    document.querySelectorAll('#step-1 .card-type-option').forEach(o => o.onclick = () => {
+
+        document.querySelectorAll('#step-1 .card-type-option').forEach(x => x.classList.remove('selected'));
+
+        o.classList.add('selected');
+
+        newCardData.tier = o.dataset.tier;
+
+    });
+
+
+
+    // The new step 2 for credentials
+
+    document.querySelectorAll('#step-2 input, #step-2 select').forEach(input => {
+
+        input.oninput = () => {
+
+            nextButton.disabled = !($('credential-full-name').value && $('credential-phone').value && $('credential-email').value && $('credential-address').value && $('credential-zip-code').value && $('credential-country').value);
+
+        };
+
+    });
+
+    
+
+    // Updated validation for document upload step
+
+    $('credential-document-type').onchange = () => {
+
+        newCardData.documentType = $('credential-document-type').value;
+
+    };
+
+    
+
+    $('credential-document-file').onchange = () => {
+
+        if($('credential-document-file').files.length > 0) {
+
+            newCardData.documentFile = 'submitted';
+
+        } else {
+
+            newCardData.documentFile = 'not submitted';
+
+        }
+
+    };
+
+
+
+    document.querySelectorAll('#step-4 .card-type-option').forEach(o => o.onclick = () => {
+
+        document.querySelectorAll('#step-4 .card-type-option').forEach(x => x.classList.remove('selected'));
+
+        o.classList.add('selected');
+
+        newCardData.usage = o.dataset.usage;
+
+    });
+
+
+
+    document.querySelectorAll('#step-5 .card-type-option').forEach(o => o.onclick = () => {
+
+        document.querySelectorAll('#step-5 .card-type-option').forEach(x => x.classList.remove('selected'));
+
+        o.classList.add('selected');
+
+        newCardData.range = o.dataset.range;
+
+    });
+
+    
+
+    document.querySelectorAll('#step-6 .card-type-option').forEach(o => o.onclick = () => {
+
+        document.querySelectorAll('#step-6 .card-type-option').forEach(x => x.classList.remove('selected'));
+
+        o.classList.add('selected');
+
+        newCardData.physical = o.dataset.physical;
+
+        updateWizardUI();
+
+        nextButton.disabled = false;
+
+        if (o.dataset.physical === 'no') {
+
+            nextButton.style.display = 'none';
+
+            submitButton.style.display = 'inline-block';
+
+        } else {
+
+            nextButton.style.display = 'inline-block';
+
+            submitButton.style.display = 'none';
+
+        }
+
+    });
+
+    
+
+    document.querySelectorAll('#step-7 .card-type-option').forEach(o => o.onclick = () => {
+
+        document.querySelectorAll('#step-7 .card-type-option').forEach(x => x.classList.remove('selected'));
+
+        o.classList.add('selected');
+
+        newCardData.delivery = o.dataset.delivery;
+
+    });
+
+    
+
+    backButton.onclick = () => { 
+
+        if (currentStep > 1) { 
+
+            currentStep--;
+
+            if(newCardData.physical === 'no' && currentStep === 6){
+
+                 currentStep--;
+
+            }
+
+            updateWizardUI();
+
+            updateSteps();
+
+        }
+
+    };
+
+
+
+    nextButton.onclick = () => {
+
+        // Validation check for the current step
+
+        let validationPassed = true;
+
+        let selectedOption;
+
+
+
+        switch(currentStep) {
+
+            case 1:
+
+                selectedOption = document.querySelector('#step-1 .card-type-option.selected');
+
+                if (!selectedOption) {
+
+                    showAlert('Validation Error', 'Please select a card tier.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+            case 2:
+
+                newCardData.fullName = $('credential-full-name').value;
+
+                newCardData.phoneNumber = $('credential-phone').value;
+
+                newCardData.email = $('credential-email').value;
+
+                newCardData.address = $('credential-address').value;
+
+                newCardData.zipCode = $('credential-zip-code').value;
+
+                newCardData.country = $('credential-country').value;
+
+                if (!newCardData.fullName || !newCardData.phoneNumber || !newCardData.email || !newCardData.address || !newCardData.zipCode || !newCardData.country) {
+
+                    showAlert('Validation Error', 'Please fill in all your credentials.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+            case 3: // Updated document upload step
+
+                newCardData.documentType = $('credential-document-type').value;
+
+                if (!newCardData.documentType || $('credential-document-file').files.length === 0) {
+
+                    showAlert('Validation Error', 'Please select a document type and upload a file.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+            case 4:
+
+                selectedOption = document.querySelector('#step-4 .card-type-option.selected');
+
+                if (!selectedOption) {
+
+                    showAlert('Validation Error', 'Please select an intended usage.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+            case 5:
+
+                selectedOption = document.querySelector('#step-5 .card-type-option.selected');
+
+                if (!selectedOption) {
+
+                    showAlert('Validation Error', 'Please select a spending range.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+            case 6:
+
+                selectedOption = document.querySelector('#step-6 .card-type-option.selected');
+
+                if (!selectedOption) {
+
+                    showAlert('Validation Error', 'Please select if you want a physical card.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+            case 7:
+
+                selectedOption = document.querySelector('#step-7 .card-type-option.selected');
+
+                if (!selectedOption) {
+
+                    showAlert('Validation Error', 'Please select a delivery method.');
+
+                    validationPassed = false;
+
+                }
+
+                break;
+
+        }
+
+
+
+        if (validationPassed) {
+
+            currentStep++;
+
+            if(newCardData.physical === 'no' && currentStep === 7){ // Skip delivery step
+
+                 currentStep++;
+
+            }
+
+            updateSteps();
+
+        }
+
+    };
+
+
+
+    submitButton.onclick = () => {
+
+        cardsData.unshift({
+
+            id: 'c' + Date.now(),
+
+            tier: newCardData.tier,
+
+            fullName: newCardData.fullName,
+
+            phoneNumber: newCardData.phoneNumber,
+
+            email: newCardData.email,
+
+            address: newCardData.address,
+
+            zipCode: newCardData.zipCode,
+
+            country: newCardData.country,
+
+            documentStatus: newCardData.documentFile,
+
+            documentType: newCardData.documentType,
+
+            cardNumber: '**** **** **** ' + (1000 + Math.floor(Math.random() * 9000)),
+
+            cardHolder: newCardData.fullName,
+
+            expiry: '12/30',
+
+            cvv: (100 + Math.floor(Math.random() * 900)).toString(),
+
+            pin: '0000',
+
+            usage: newCardData.usage,
+
+            spendingRange: newCardData.range,
+
+            status: 'pending',
+
+            isFrozen: false,
+
+            physicalCardStatus: newCardData.physical === 'yes' ? 'requested' : 'none',
+
+            requestedDate: new Date().toLocaleDateString(),
+
+            limits: {daily: 1000, monthly: 3000, contactless: 100}, // Default limits
+            balance: 0.00
+
+        });
+
+        renderCards();
+
+        requestNewCardModal.classList.remove('open');
+
+    };
+
+
+
+    document.querySelectorAll('.close-button').forEach(btn => {
+
+        btn.onclick = function() { this.closest('.modal-overlay').classList.remove('open'); };
+
+    });
+
+
+
+    // Event listeners for admin controls
+
+    $('stackedViewToggle').onchange = (e) => {
+
+        isStackedViewEnabled = e.target.checked;
+
+        $('single-card-selector-container').style.display = isStackedViewEnabled ? 'none' : 'block';
+
+        renderMainCardDisplay();
+
+    };
+
+
+
+    $('singleCardSelect').onchange = (e) => {
+
+        selectedCardId = e.target.value;
+
+        renderMainCardDisplay();
+
+    };
+
+    
+
+    // New event listener for the lock toggle
+
+    $('lockRequestToggle').onchange = (e) => {
+
+        isRequestNewCardLocked = e.target.checked;
+
+        updateRequestNewButtonState();
+
+        showAlert('Admin Action', `New card request button has been ${isRequestNewCardLocked ? 'locked' : 'unlocked'}.`);
+
+    };
+
+    // New balance toggle
+    $('showBalancesToggle').onchange = (e) => {
+        showBalances = e.target.checked;
+        renderCards();
+        showAlert('Admin Action', `Balances display has been ${showBalances ? 'enabled' : 'disabled'}.`);
+    };
+
+
+
+    
+
+    /* Card stack logic */
+
+    function initCardStack() {
+
+        const cardStack = document.getElementById('cardStack');
+
+        if (!cardStack) return;
+
+
+
+        const cards = cardStack.querySelectorAll('.virtual-card-container');
+
+        let activeIndex = 0;
+
+        let touchStartX = 0;
+
+        let touchEndX = 0;
+
+        
+
+        function updateCards(newIndex) {
+
+            let maxCardHeight = 0;
+
+            const allCards = cardStack.querySelectorAll('.virtual-card-container');
+
+
+
+            allCards.forEach((card, i) => {
+
+                card.classList.remove('is-active');
+
+
+
+                // Adjust stacking logic to work with a fixed number of cards
+
+                const distance = Math.abs(newIndex - i);
+
+                const scale = 1 - (distance * 0.05);
+
+                const verticalOffset = distance * (card.offsetHeight * 0.08);
+
+                const horizontalOffset = (i - newIndex) * (card.offsetWidth * 0.05);
+
+
+
+                if (i === newIndex) {
+
+                    card.classList.add('is-active');
+
+                    card.style.transform = 'translateY(0) scale(1) ' + (card.classList.contains('flipped') ? 'rotateY(180deg)' : 'rotateY(0deg)');
+
+                    card.style.zIndex = cards.length;
+
+                } else {
+
+                    card.classList.remove('flipped');
+
+                    card.style.transform = `translateY(${verticalOffset}px) translateX(${horizontalOffset}px) scale(${scale})`;
+
+                    card.style.zIndex = cards.length - distance;
+
+                }
+
+                const cardHeight = card.offsetHeight;
+
+                const totalHeight = cardHeight + verticalOffset;
+
+
+
+                if (totalHeight > maxCardHeight) {
+
+                    maxCardHeight = totalHeight;
+
+                }
+
+            });
+
+            
+
+            cardStack.style.height = `${maxCardHeight}px`;
+
+        }
+
+        
+
+        cardStack.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+
+        cardStack.addEventListener('touchmove', (e) => {
+
+            e.preventDefault();
+
+            touchEndX = e.changedTouches[0].screenX;
+
+        });
+
+        cardStack.addEventListener('touchend', () => {
+
+            const swipeThreshold = 50;
+
+            const deltaX = touchEndX - touchStartX;
+
+
+
+            if (deltaX > swipeThreshold && activeIndex > 0) {
+
+                activeIndex--;
+
+                updateCards(activeIndex);
+
+            } else if (deltaX < -swipeThreshold && activeIndex < cards.length - 1) {
+
+                activeIndex++;
+
+                updateCards(activeIndex);
+
+            }
+
+            touchStartX = 0;
+
+            touchEndX = 0;
+
+        });
+
+
+
+        cards.forEach((card, idx) => {
+
+            card.addEventListener('click', (e) => {
+
+                // If a card is clicked, make it the active card and update the display
+
+                if (idx !== activeIndex) {
+
+                    activeIndex = idx;
+
+                    updateCards(activeIndex);
+
+                } else {
+
+                    // If the active card is clicked, flip it
+
+                    card.classList.toggle('flipped');
+
+                }
+
+            });
+
+        });
+
+
+
+        window.addEventListener('resize', () => { updateCards(activeIndex); });
+
+        updateCards(activeIndex);
+
+    }
+
+    
+
+    // Initial state
+
+    window.onload = () => {
+
+        populateCountriesDropdown();
+
+        renderCards();
+
+        updateRequestNewButtonState(); // New call on load
+    }
+
+</script>
+
+</body>
+
+</html>
